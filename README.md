@@ -296,3 +296,109 @@ Al ser un método paramétrico, para que el modelo sea válido y fiable se deben
 
 <hr>
 
+
+
+
+
+
+
+
+
+
+
+# Regresión Lineal y Ciencia de Datos: Ejemplo de Predicción de Precios de Vivienda
+
+Conceptos teóricos, estadísticos y de *Machine Learning* aplicados en el flujo de trabajo para predecir el precio de viviendas en EE. UU. utilizando **Regresión Lineal Múltiple**.
+
+---
+
+## 1. Análisis Exploratorio de Datos (EDA)
+
+Antes de construir un modelo predictivo, es fundamental comprender la estructura, distribución y relaciones dentro del conjunto de datos.
+
+* **Estadística Descriptiva (`describe()`):** Resume la tendencia central (media, mediana o percentil 50%), la dispersión (desviación estándar, valores mínimos y máximos) y la forma de la distribución de los datos numéricos, excluyendo valores nulos (`NaN`).
+* **Distribución de la Variable Objetivo:** En problemas de regresión, observar la distribución de la variable a predecir (`Price`) mediante histogramas (`displot`) permite verificar si sigue una distribución normal (campana de Gauss), lo cual suele favorecer el rendimiento de los modelos lineales.
+* **Correlación y Mapas de Calor (`corr()`, `heatmap`):** La matriz de correlación mide la fuerza y dirección de la relación lineal entre pares de variables, oscilando entre `-1` (correlación negativa perfecta) y `1` (correlación positiva perfecta). Permite identificar qué características tienen mayor relación directa con el precio y detectar posible multicolinealidad entre variables predictoras.
+* **Pairplot:** Visualiza de forma conjunta las relaciones bivariadas (diagramas de dispersión) y univariadas (histogramas/densidades) de todo el dataset en una sola cuadrícula.
+
+---
+
+## 2. Preparación de los Datos
+
+* **Selección de Características ($X$) y Variable Objetivo ($y$):** 
+  * **$X$ (Matriz de características):** Contiene las variables independientes numéricas utilizadas para entrenar el modelo. Las variables de texto no estructurado (como `Address`) se descartan si no se van a procesar mediante técnicas de Procesamiento de Lenguaje Natural (NLP).
+  * **$y$ (Vector objetivo):** Contiene la variable dependiente que se desea predecir (`Price`).
+* **División Entrenamiento / Prueba (`train_test_split`):** El dataset se divide (en este caso, 70% entrenamiento y 30% prueba) para evaluar la capacidad de generalización del modelo sobre datos no vistos previamente, evitando el sobreajuste (*overfitting*). El parámetro `random_state` garantiza la reproducibilidad de la división.
+
+---
+
+## 3. Regresión Lineal Múltiple
+
+La regresión lineal modela la relación entre una variable dependiente escalar $y$ y múltiples variables explicativas $X$ mediante una ecuación lineal:
+
+$$y = \beta_0 + \beta_1 X_1 + \beta_2 X_2 + \dots + \beta_n X_n + \epsilon$$
+
+Donde:
+* **$y$:** Valor predicho (`Price`).
+* **$\beta_0$ (`intercept_`):** Término independiente o sesgo. Representa el valor esperado de $y$ cuando todas las características $X$ son iguales a cero.
+* **$\beta_1, \dots, \beta_n$ (`coef_`):** Coeficientes o pesos asignados a cada característica.
+* **$\epsilon$:** Término de error o residuo.
+
+### Interpretación de los Coeficientes
+Manteniendo todas las demás variables constantes (*ceteris paribus*), un aumento de **1 unidad** en una característica $X_i$ se asocia con un cambio en la variable objetivo $y$ igual al valor de su coeficiente $\beta_i$.
+
+---
+
+## 4. Supuestos y Evaluación del Modelo
+
+### Análisis de Residuos
+Los residuos son la diferencia entre los valores reales y los valores predichos por el modelo ($e = y_{test} - \hat{y}$).
+* **Normalidad de los residuos:** Un supuesto clave de la regresión lineal es que los errores deben distribuirse de manera normal alrededor de cero. Graficar un histograma de los residuos permite validar este supuesto; si no es normal, la regresión lineal podría no ser el algoritmo adecuado.
+
+### Métricas de Evaluación (Funciones de Pérdida)
+Para medir el rendimiento del modelo y minimizar el error, se utilizan las siguientes métricas:
+
+1. **Coeficiente de Determinación ($R^2$ - `score()`):** Indica la proporción de la varianza de la variable dependiente que es predecible a partir de las variables independientes (en el ejercicio alcanza ~`0.914`, es decir, explica el 91.4% de la variabilidad del precio).
+2. **MAE (Mean Absolute Error / Error Absoluto Medio):** 
+   $$\text{MAE} = \frac{1}{n} \sum_{i=1}^{n} |y_i - \hat{y}_i|$$
+   Es el promedio de los errores absolutos. Es la métrica más intuitiva y fácil de interpretar directamente.
+3. **MSE (Mean Squared Error / Error Cuadrático Medio):** 
+   $$\text{MSE} = \frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2$$
+   Eleva los errores al cuadrado antes de promediarlos, lo que **penaliza severamente los errores grandes** (valores atípicos), siendo muy útil en problemas del mundo real.
+4. **RMSE (Root Mean Squared Error / Raíz del Error Cuadrático Medio):** 
+   $$\text{RMSE} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2}$$
+   Es la raíz cuadrada del MSE. Tiene la ventaja de penalizar errores grandes manteniendo las **mismas unidades** que la variable objetivo $y$ (dólares, en este caso).
+
+---
+
+## 5. Importancia de las Características y Estandarización
+
+* **El problema de las escalas:** Un coeficiente bruto alto no significa que una variable sea más importante que otra, ya que depende de las unidades de medida de cada variable (por ejemplo, comparar número de habitaciones contra ingresos en dólares).
+* **Estandarización (`StandardScaler`):** Transforma las características para que tengan media $\mu = 0$ y desviación estándar $\sigma = 1$:
+  $$z = \frac{x - \mu}{\sigma}$$
+  Al entrenar el modelo con datos estandarizados, los coeficientes resultantes son comparables entre sí y reflejan la **verdadera importancia relativa** de cada variable en la predicción. *(Nota: Estandarizar las variables en una regresión lineal ordinaria no altera las métricas de error finales MAE, MSE o RMSE, solo reescala los coeficientes)*.
+
+---
+
+## 6. Selección de Características (Eliminación de Ruido)
+
+* **Reducción de dimensionalidad / Eliminación de ruido:** Si tras analizar la importancia de las características se observa que una variable aporta muy poco peso al modelo (como `Avg. Area Number of Bedrooms` frente a `Avg. Area Income`), se puede entrenar un nuevo modelo excluyéndola. Esto simplifica el modelo, reduce el ruido y puede mejorar ligeramente las métricas de error.
+
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+
