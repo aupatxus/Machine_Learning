@@ -402,3 +402,151 @@ Para medir el rendimiento del modelo y minimizar el error, se utilizan las sigui
 
 
 
+# Regresión Polinómica (Polynomial Regression)
+
+Conceptos teóricos, las limitaciones de los modelos lineales tradicionales y la implementación práctica de la **Regresión Polinómica** utilizando Python y Scikit-Learn.
+
+---
+
+## 1. Introducción y Limitaciones de la Regresión Lineal
+
+En muchos escenarios del mundo real, la relación entre las variables predictoras ($X$) y la variable objetivo ($y$) no es estrictamente lineal. 
+
+* **Cuándo funciona la Regresión Lineal:** En problemas simples, como la relación directa entre los años de experiencia y el salario inicial, un modelo lineal (`LinearRegression`) logra un buen ajuste ($R^2 \approx 0.957$).
+* **Cuándo falla la Regresión Lineal:** Cuando los datos presentan comportamientos curvos o exponenciales (por ejemplo, la escala salarial según el nivel jerárquico dentro de una empresa, desde *Business Analyst* hasta *CEO*), una línea recta no logra capturar la tendencia real. En estos casos, el modelo sufre de **subajuste (underfitting)**, presentando un coeficiente de determinación bajo ($R^2 \approx 0.669$) y errores residuales elevados.
+
+---
+
+## 2. ¿Qué es la Regresión Polinómica?
+
+La regresión polinómica es una extensión de la regresión lineal que permite modelar relaciones no lineales entre los datos mediante la transformación de las variables originales en características polinómicas de grado $n$.
+
+Aunque la curva resultante que se ajusta a los datos es no lineal, desde el punto de vista matemático **sigue siendo un modelo lineal respecto a los coeficientes ($\beta$)**, lo que permite entrenarlo utilizando los mismos algoritmos de optimización que la regresión lineal tradicional.
+
+La ecuación general para una sola variable predictora $x$ de grado $d$ se expresa como:
+
+$$y = \beta_0 + \beta_1 x + \beta_2 x^2 + \beta_3 x^3 + \dots + \beta_d x^d$$
+
+---
+
+## 3. Generación de Características con `PolynomialFeatures`
+
+Para implementar este modelo en `scikit-learn`, se utiliza la clase `PolynomialFeatures` del módulo `sklearn.preprocessing`. Esta herramienta genera nuevas variables sintéticas elevando las características originales a las potencias indicadas hasta el grado especificado (`degree`) y calculando sus combinaciones.
+
+* **Con una variable ($a$) y `degree = 3`:** Genera las columnas $a^0, a^1, a^2, a^3$.
+* **Con dos variables ($a, b$) y `degree = 2`:** Genera todas las combinaciones posibles hasta grado 2: $a^0, a^1, b^1, a^2, a \cdot b, b^2$.
+
+### Flujo de trabajo en Scikit-Learn
+1. **Transformación:** Se ajusta y transforma la matriz de características original $X$ utilizando `poly_feats.fit_transform(X)` para obtener $X_{poly}$.
+2. **Entrenamiento:** Se entrena un estimador estándar de `LinearRegression` utilizando la matriz transformada $X_{poly}$ y el vector objetivo $y$.
+3. **Predicción:** Para predecir nuevos valores, es obligatorio aplicar previamente la misma transformación polinómica al dato de entrada (`pol_reg.predict(poly_feats.transform([[valor]]))`).
+
+---
+
+## 4. El Compromiso Sesgo-Varianza y el Sobreajuste (Overfitting)
+
+La elección del grado del polinomio ($d$) controla directamente la complejidad del modelo y es crítica para su capacidad de generalización:
+
+* **Grados bajos (ej. Grado 1 o 2):** El modelo es demasiado rígido y no captura la curvatura de los datos (*Underfitting*), obteniendo métricas bajas tanto en entrenamiento como en prueba ($R^2_{test} \approx 0.62$).
+* **Grado óptimo (ej. Grado 6 en el dataset analizado):** El modelo logra capturar la tendencia subyacente sin memorizar el ruido, alcanzando un equilibrio ideal entre el error de entrenamiento ($R^2_{train} \approx 0.999$) y el error de prueba ($R^2_{test} \approx 0.993$), reduciendo drásticamente el Error Absoluto Medio (MAE).
+* **Grados excesivamente altos (ej. Grado 11 a 13):** Al añadir demasiada complejidad, el polinomio oscila bruscamente para pasar exactamente por todos los puntos de entrenamiento ($R^2_{train} = 1.0$). Esto provoca **sobreajuste (overfitting)**: el modelo pierde toda capacidad de generalizar ante datos nuevos, disparando el error en el conjunto de prueba (llegando a $R^2_{test} \approx -616.98$).
+
+---
+
+## 5. Evaluación y Selección del Modelo
+
+Para seleccionar el grado adecuado del polinomio y evitar el sobreajuste, es fundamental dividir los datos en conjuntos de entrenamiento y prueba (`train_test_split`) y evaluar el rendimiento utilizando métricas de error de regresión:
+
+* **MAE (Mean Absolute Error):** Promedio de las diferencias absolutas entre las predicciones y los valores reales.
+* **MAPE (Mean Absolute Percentage Error):** Error porcentual promedio.
+* **MSE / RMSE (Mean Squared Error / Root Mean Squared Error):** Penaliza en mayor medida los errores grandes al elevarlos al cuadrado.
+* **$R^2$ Score (Coeficiente de Determinación):** Mide qué proporción de la varianza de la variable dependiente es explicada por el modelo, comparando siempre el desempeño en `train` frente a `test`.
+
+
+
+
+## 6. Fragmentos de Código para implementar, entrenar y evaluar una regresión polinómica en Python utilizando `scikit-learn`:
+
+### 1. Importación de librerías y carga de datos
+```python
+import pandas as pd
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.preprocessing import PolynomialFeatures
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error, mean_squared_error, mean_absolute_percentage_error
+
+df = pd.read_csv('data/position_salaries.csv')
+X = df.iloc[:, 1:2].values
+y = df.iloc[:, 2].values
+```
+
+### 2. Generación de características polinómicas y división de datos
+```python
+# Transformar X a características polinómicas (ej. grado 6)
+poly_feats = PolynomialFeatures(degree=6)
+X_poly = poly_feats.fit_transform(X)
+
+# Dividir en conjuntos de entrenamiento (80%) y prueba (20%)
+X_train, X_test, y_train, y_test = train_test_split(X_poly, y, test_size=0.2, random_state=12)
+```
+
+### 3. Entrenamiento y predicción
+```python
+# Entrenar el modelo lineal sobre las características polinómicas
+pol_reg = LinearRegression()
+pol_reg.fit(X_train, y_train)
+
+# Predecir sobre el conjunto de prueba
+predictions = pol_reg.predict(X_test)
+
+# Predecir un dato nuevo individual (requiere transformación previa)
+nuevo_dato = poly_feats.transform([[7]])
+prediccion_individual = pol_reg.predict(nuevo_dato)
+```
+
+### 4. Evaluación del modelo
+```python
+print("MAE:", mean_absolute_error(y_test, predictions))
+print("MAPE:", mean_absolute_percentage_error(y_test, predictions))
+print("MSE:", mean_squared_error(y_test, predictions))
+print("RMSE:", np.sqrt(mean_squared_error(y_test, predictions)))
+print("R2 Train:", pol_reg.score(X_train, y_train))
+print("R2 Test:", pol_reg.score(X_test, y_test))
+```
+
+### 5. Búsqueda del grado óptimo (Comparación de errores)
+```python
+grados = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+rp_error = []
+
+for i in grados:
+    poly_feats = PolynomialFeatures(degree=i)
+    X_poly = poly_feats.fit_transform(X)
+    
+    X_train, X_test, y_train, y_test = train_test_split(X_poly, y, test_size=0.2, random_state=12)
+    
+    lin_reg = LinearRegression()
+    lin_reg.fit(X_train, y_train)
+    
+    predictions = lin_reg.predict(X_test)
+    rp_error.append(mean_absolute_error(y_test, predictions))
+```
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+
