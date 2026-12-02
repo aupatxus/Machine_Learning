@@ -550,3 +550,111 @@ for i in grados:
 
 
 
+# Feature Engineering para Modelos de Regresión
+
+Para poder entrenar modelos predictivos es imprescindible el uso de **variables numéricas**. Aunque en distintas situaciones los datos ya se encuentran en formato numérico, lo más común es que los sets de datos de entrenamiento contengan todo tipo de variables. Para poder darles uso en los algoritmos, es necesario trabajar y transformar las variables cualitativas requeridas en variables cuantitativas.
+
+---
+
+## 1. Tipos de Variables Predictivas
+
+Las columnas o variables de un dataset pueden ser principalmente de tipo **cuantitativas** o **cualitativas**. Las que interesan directamente para los modelos de predicción son las variables cuantitativas.
+
+### A. Variables Numéricas (Cuantitativas)
+* **Continuas:** Toman infinitos valores dentro de un rango determinado.
+  * *Ejemplos:* altura, peso, ingresos, temperatura.
+  * *Uso:* Se utilizan directamente en modelos como regresión, árboles de decisión y redes neuronales.
+* **Discretas:** Toman valores enteros específicos, normalmente como resultado de un conteo.
+  * *Ejemplos:* número de hijos, número de productos vendidos.
+  * *Uso:* También se usan directamente, aunque en ocasiones se convierten en categorías mediante técnicas de agrupación (*binning*).
+
+#### Métodos de Feature Engineering para Variables Numéricas
+* **Binning:** Es una técnica recomendable para variables numéricas que consiste en agrupar valores numéricos en intervalos o rangos categóricos.
+
+```python
+import pandas as pd
+
+bins = [0, 30, 50, 100]
+labels = ['<30', '30-50', '>50']
+
+df["Edad_categoria"] = pd.cut(df["Edad"], bins=bins, labels=labels)
+```
+
+---
+
+### B. Variables Categóricas (Cualitativas)
+* **Nominales:** No tienen un orden lógico entre sus valores.
+  * *Ejemplos:* color, género, país.
+  * *Tratamiento:* Necesitan codificación mediante técnicas como *One-Hot Encoding* o *Label Encoding*.
+* **Ordinales:** Tienen un orden lógico definido.
+  * *Ejemplos:* nivel educativo, satisfacción (bajo, medio, alto).
+  * *Tratamiento:* Se pueden codificar respetando su jerarquía mediante *Ordinal Encoding*.
+
+#### Métodos de Feature Engineering para Variables Categóricas
+
+* **One-Hot Encoding:** Crea columnas binarias (`True`/`False`) por cada categoría única presente en la variable original.
+
+```python
+df_encoded = pd.get_dummies(df, columns=['Color'])
+```
+
+* **Label Encoding:** Asigna un número entero a cada categoría única.
+  > ⚠️ **¡IMPORTANTE!** No lo uses directamente con variables nominales en modelos como **regresión lineal** o **redes neuronales**, porque el modelo puede pensar que hay un orden jerárquico entre las etiquetas cuando en realidad no lo hay.
+
+```python
+from sklearn.preprocessing import LabelEncoder
+
+le = LabelEncoder()
+df['Color_encoded'] = le.fit_transform(df['Color'])
+```
+
+* **Ordinal Encoding:** Codifica las categorías asignando valores numéricos que respetan el orden lógico establecido previamente.
+
+```python
+from sklearn.preprocessing import OrdinalEncoder
+
+orden = [['Primaria', 'Secundaria', 'Universidad']]
+
+encoder = OrdinalEncoder(categories=orden)
+df['Educacion_encoded'] = encoder.fit_transform(df[['Educacion']])
+```
+
+---
+
+## 2. Resumen según Tipo y Tratamiento
+
+| Tipo de Variable | Subtipo | Transformación Común | Modelos Compatibles |
+| :--- | :--- | :--- | :--- |
+| **Numérica** | Continua | Escalado, log, *binning*  | Todos |
+| **Numérica** | Discreta | Como enteros o categorías | Todos  |
+| **Categórica** | Nominal | *One-hot*, *Label Encoding*  | Todos *(¡cuidado con regresión!)*  |
+| **Categórica** | Ordinal | *Ordinal Encoding* | Todos  |
+| **Temporal** | Fecha/hora | Extracción de componentes, *lags*  | Series temporales, clasificación |
+| **Geoespacial** | Coordenadas | Distancias, agrupaciones  | Mapas, *clustering*  |
+| **Texto** | Libre | *Bag-of-words*, TF-IDF, *embeddings*  | Modelos NLP, regresión |
+| **Booleana** | Binaria | Usar como `0`/`1`  | Todos |
+
+---
+
+## 3. Tolerancia de los Modelos según el Tipo de Categoría
+
+| Modelo | Variables Recomendadas |
+| :--- | :--- |
+| **Regresión lineal/logística** | Numéricas, categóricas codificadas |
+| **Árboles, Random Forest** | Todos (pueden manejar categóricas)  |
+| **XGBoost, LightGBM** | Todos (excelente con categóricas ordinales) |
+| **Redes neuronales** | Numéricas (mejor escaladas), *embeddings* |
+| **Modelos de NLP (BERT, etc)** | Texto (no necesitan *features* manuales) |
+| **Modelos de series temporales (ARIMA, LSTM)** | Temporales, numéricas  |
+
+
+
+
+
+
+<hr>
+
+
+
+
+
