@@ -658,3 +658,220 @@ df['Educacion_encoded'] = encoder.fit_transform(df[['Educacion']])
 
 
 
+
+
+
+
+# Machine Learning – Regularización
+
+## 1. Conceptos Clave: Bias vs. Variance
+
+Al entrenar modelos de Machine Learning existe un equilibrio (*trade-off*) entre la complejidad del modelo y su capacidad de generalización:
+
+* **Underfitting (High Bias):** El modelo es demasiado simple y no logra capturar los patrones de los datos. Tanto el error de entrenamiento (*Training Error*) como el de validación (*Validation Error*) son altos.
+* **Overfitting (High Variance):** El modelo es excesivamente complejo y memoriza el ruido de los datos de entrenamiento. El *Training Error* es muy bajo, pero el *Validation Error* se dispara al evaluar datos nuevos.
+
+---
+
+## 2. ¿Qué es la Regularización?
+
+La **regularización** es el proceso de alterar ligeramente la formulación matemática de un modelo con el objetivo de **prevenir el *overfitting***.
+
+* **¿Cómo funciona?** Simplifica el modelo (por ejemplo, eliminando grados en una regresión polinómica o reduciendo la magnitud de los pesos $w$).
+* **Ventaja y coste:** Permite que el modelo generalice mejor ante datos no vistos, asumiendo a cambio un pequeño aumento en el error de entrenamiento (*Bias vs. Variance*).
+* **Aplicación:** Se utiliza habitualmente en regresiones lineales y logísticas, aunque también está presente en otros algoritmos de Machine Learning.
+
+### Tipos de penalizaciones
+1. **Penalización $L_2$:** Evita que los parámetros estimados ($w$) alcancen valores absolutos demasiado grandes, aplanando los pesos y evitando valores extremos.
+2. **Penalización $L_1$:** Tiende a reducir a cero los pesos de menor importancia, funcionando en la práctica como un método automático de selección de variables (*feature selection*).
+
+---
+
+## 3. Modelos de Regresión Regularizada
+
+### 3.1. Regresión Ridge (Penalización $L_2$)
+Añade el cuadrado de la magnitud de los pesos a la función de costes:
+
+$$\sum_{i=1}^{M} (y_i - \hat{y}_i)^2 = \sum_{i=1}^{M} \left(y_i - \sum_{j=0}^{p} w_j \times x_{ij}\right)^2 + \lambda \sum_{j=0}^{p} w_j^2$$
+
+* **Hiperparámetro $\alpha$ (o $\lambda$):** Controla el grado de regularización aplicado al modelo:
+  * Si $\alpha = 0$: equivale a una regresión lineal estándar sin regularización.
+  * Si $\alpha$ es muy grande: todos los pesos se aproximan a $0$ y la predicción tiende a una línea plana.
+  * A mayor $\alpha$, mayor regularización y mejor capacidad de generalización.
+* **Conservación de variables:** Aunque reduce los coeficientes, el modelo final **mantiene todos los predictores**.
+
+---
+
+### 3.2. Regresión Lasso (Penalización $L_1$)
+*Least Absolute Shrinkage and Selection Operator Regression* añade la norma $L_1$ (valor absoluto) del vector de pesos a la función de costes:
+
+$$\sum_{i=1}^{M} (y_i - \hat{y}_i)^2 = \sum_{i=1}^{M} \left(y_i - \sum_{j=0}^{p} w_j \times x_{ij}\right)^2 + \lambda \sum_{j=0}^{p} |w_j|$$
+
+* **Feature Selection automático:** Elimina las variables menos relevantes llevando sus pesos exactamente a $0$ (por ejemplo, anulando los grados más altos en una regresión polinómica).
+* **Limitación:** Cuando existen fuertes correlaciones entre las variables predictoras, Lasso puede mostrar comportamientos inestables.
+
+---
+
+### 3.3. Elastic Net (Combinación de $L_1$ y $L_2$)
+Representa un punto intermedio entre Ridge y Lasso, combinando linealmente ambas penalizaciones en su función de costes:
+
+$$J(\theta) = \text{MSE}(\theta) + r\alpha \sum_{i=1}^{n} |\theta_i| + \frac{1 - r}{2}\alpha \sum_{i=1}^{n} \theta_i^2$$
+
+*(Donde $r$ controla la proporción entre la penalización $L_1$ y la penalización $L_2$).*
+
+---
+
+## 4. Guía Práctica de Uso
+
+| Modelo | Penalización | ¿Elimina variables? | ¿Cuándo utilizarlo? |
+| :--- | :---: | :---: | :--- |
+| **Ridge** | $L_2$ | No | Opción recomendada por defecto para evitar *overfitting* cuando todas las *features* aportan información. |
+| **Lasso** | $L_1$ | Sí ($w_j = 0$) | Cuando hay muchas variables y se sospecha que solo unas pocas son realmente relevantes. |
+| **Elastic Net** | $L_1 + L_2$ | Sí ($w_j = 0$) | Cuando se tienen muchas *features* (especialmente si están correlacionadas) y se busca selección de variables con mayor estabilidad. |
+
+### Preprocesamiento recomendado: Estandarización
+Antes de aplicar modelos regularizados, se recomienda escalar los datos (por ejemplo, mediante `StandardScaler` de `scikit-learn`), ya que los algoritmos basados en *gradient descent* y las penalizaciones sobre los pesos son sensibles a las diferentes escalas de las variables.
+
+---
+
+## 5. Bibliografía y Recursos
+
+* [Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow (O'Reilly)](https://oreilly.com)
+* [Regularización Ridge, Lasso y Elastic Net con Python – Ciencia de Datos](https://cienciadedatos.net)
+* [Regularization in Machine Learning – Towards Data Science](https://towardsdatascience.com)
+* [Ridge, Lasso, and ElasticNet Regression – Towards Data Science](https://towardsdatascience.com)
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+
+
+
+# Modelos de Regresión Regularizada. Práctica de Predicción de Cáncer de Próstata 
+
+## 1. Descripción del Problema y Conjunto de Datos
+
+El objetivo de este estudio es modelar la relación entre diversas medidas clínicas recogidas en un examen médico ($X \in \mathbb{R}^{n \times p}$) y la expresión del antígeno prostático específico (`lpsa`, $y \in \mathbb{R}^n$), el cual suele encontrarse elevado en hombres con cáncer de próstata.
+
+El conjunto de datos consta de **97 observaciones** (pacientes) y **9 variables**:
+
+| Variable | Tipo | Descripción |
+| :--- | :---: | :--- |
+| **`lcavol`** | Predictora | Logaritmo del volumen del cáncer. |
+| **`lweight`** | Predictora | Logaritmo del peso de la próstata. |
+| **`age`** | Predictora | Edad del paciente (en años). |
+| **`lbph`** | Predictora | Logaritmo de la cantidad de hiperplasia prostática benigna. |
+| **`svi`** | Predictora | Invasión de las vesículas seminales (variable binaria: `0` o `1`). |
+| **`lcp`** | Predictora | Logaritmo de la penetración capsular. |
+| **`gleason`** | Predictora | Puntuación de Gleason. |
+| **`pgg45`** | Predictora | Porcentaje de puntuaciones de Gleason de 4 o 5 registradas previamente. |
+| **`lpsa`** | **Respuesta** | Logaritmo del antígeno prostático específico (variable objetivo). |
+
+---
+
+## 2. Hallazgos del Análisis Exploratorio (EDA)
+
+* **Distribución de la variable objetivo:** `lpsa` presenta una distribución aproximadamente normal.
+* **Variables binarias y truncadas:** `svi` es binaria; por otro lado, debido a mediciones poco precisas en valores bajos de penetración capsular, `lcp` fue fijada arbitrariamente en un valor mínimo constante (`-1.386294` / `-1.25`).
+* **Relación con `lcavol`:** Es la variable predictora con mayor correlación positiva con `lpsa`, mostrando una clara relación lineal, por lo que debe incluirse en el modelado.
+* **Multicolinealidad entre predictores:** `gleason` y `pgg45` están correlacionadas entre sí, ya que `pgg45` mide el porcentaje de puntuaciones de Gleason de 4 o 5 previas a la puntuación final actual.
+* **Partición de datos:** El dataset se divide en **60 observaciones de entrenamiento** y **37 de prueba**, excluyendo la variable `pgg45` en el conjunto de predictores ($7$ variables independientes).
+
+---
+
+## 3. Modelos de Aprendizaje
+
+### 3.1. Modelo Base (*Baseline*): Regresión Lineal
+Busca encontrar una función lineal $f: \mathbb{R}^p \to \mathbb{R}$ que prediga $y_i$ a partir de los predictores $X_{i1}, \dots, X_{ip}$ minimizando el error cuadrático sin penalización. Sirve como punto de referencia para evaluar las mejoras obtenidas con la regularización.
+
+---
+
+### 3.2. Regularización
+Para evitar el **sobreaprendizaje (*overfitting*)**, la regularización controla la complejidad del modelo añadiendo un término de penalización a la función de error:
+
+$$\text{Error} + \lambda \, \text{Reg}(\beta)$$
+
+* $\text{Reg}(\beta)$: Término de penalización que mide la complejidad del modelo.
+* $\lambda$ (`alpha` en `scikit-learn`): Hiperparámetro que regula el equilibrio entre el ajuste a los datos y la magnitud de la penalización. Su valor óptimo puede determinarse mediante validación cruzada.
+
+---
+
+### 3.3. Regresión Ridge (Penalización $L_2$)
+* **Término de regularización:** $\text{Reg}(\beta) = \|\beta\|_2^2$.
+* **Funcionamiento:** Reduce la magnitud de los pesos $\beta_i$ de la regresión lineal para prevenir el sobreajuste, sin llegar a anularlos por completo.
+* **Efecto de selección agrupada:** Las variables correlacionadas tienden a recibir pesos similares.
+* **Comportamiento según $\lambda$:**
+  * Si $\lambda \to 0$: el término de regularización desaparece y converge hacia la regresión lineal estándar.
+  * Si $\lambda \to \infty$: domina la penalización y los coeficientes se aproximan a cero.
+  * En este estudio, el valor óptimo de $\lambda$ se sitúa en torno a **$\lambda \approx 10$** (`alpha = 8.90`, con un MSE mínimo en prueba de `2.0651`).
+
+---
+
+### 3.4. Regresión Lasso (Penalización $L_1$)
+* **Siglas:** *Least Absolute Shrinkage and Selection Operator*.
+* **Término de regularización:** $\text{Reg}(\beta) = \|\beta\|_1$.
+* **Funcionamiento:** Realiza una **selección automática de variables** (*feature selection*), fijando exactamente a cero los pesos de las variables menos relevantes o redundantes, lo que genera un **modelo disperso (*sparse*)** o parsimonioso.
+* **Tratamiento de correlaciones:** Ante variables correlacionadas, conserva solo una de ellas y anula las demás.
+* **Ventaja y coste:** Simplifica la dimensionalidad del modelo, aunque puede inducir una ligera pérdida de información y precisión si se penaliza en exceso.
+* **Comportamiento según $\lambda$:**
+  * Si $\lambda \to 0$: tiende a la regresión lineal.
+  * Si $\lambda \to \infty$: todos los pesos se anulan y el modelo se vuelve extremadamente disperso.
+  * El valor óptimo de $\lambda$ se encuentra entre **$10^{-2}$ y $10^{-1}$** (probado en `alpha = 0.02`).
+
+---
+
+### 3.5. Elastic Net (Combinación $L_1 + L_2$)
+* **Término de regularización:** Combina linealmente las penalizaciones $L_1$ y $L_2$:
+
+$$\text{Reg}(\beta) = \lambda \left( (1 - \alpha)\|\beta\|_1 + \alpha\|\beta\|_2^2 \right)$$
+
+  *(En `scikit-learn`, la proporción entre $L_1$ y $L_2$ se controla mediante el parámetro `l1_ratio`).*
+* **Funcionamiento:** Actúa como un método híbrido que combina la selección de variables de **Lasso** con la capacidad de **Ridge** para conservar variables correlacionadas en grupo.
+* **Ventaja y coste:** Produce modelos menos dispersos que Lasso (reteniendo más información), aunque requiere mayor coste computacional y el ajuste de un hiperparámetro adicional.
+* **Comportamiento según $\lambda$:** El valor óptimo se sitúa entre **$10^{-2}$ y $10^{-1}$**.
+
+---
+
+## 4. Comparativa y Criterios de Selección de Modelo
+
+| Modelo | Penalización | Selección de Variables | Gestión de Correlación | Ventajas | Desventajas |
+| :--- | :---: | :---: | :--- | :--- | :--- |
+| **Regresión Lineal** | Ninguna | No | No controla colinealidad | Simple, interpretable y sirve como *baseline*. | Propensa al *overfitting* y sensible a variables correlacionadas. |
+| **Ridge** | $L_2$ ($\|\beta\|_2^2$) | No (encoge pesos) | Agrupa variables correlacionadas con pesos similares | Reduce la varianza manteniendo toda la información. | No simplifica el número de variables del modelo final. |
+| **Lasso** | $L_1$ ($\|\beta\|_1$) | Sí (fija pesos a $0$) | Conserva una variable y elimina las correlacionadas | Genera modelos dispersos (*sparse*) fáciles de interpretar. | Posible pérdida de información y precisión. |
+| **Elastic Net** | $L_1 + L_2$ | Sí (moderada) | Selecciona variables pero conserva grupos correlacionados | Buen equilibrio entre precisión, estabilidad y selección. | Mayor coste computacional y ajuste de dos hiperparámetros. |
+
+### Conclusiones y Optimización
+1. **Compromiso óptimo:** **Elastic Net** ofrece el mejor compromiso entre precisión y coste computacional, situándose a medio camino entre Ridge y Lasso.
+2. **Validación Cruzada Automática:** Para seleccionar de forma sistemática los hiperparámetros óptimos ($\lambda$ y proporción $L_1/L_2$), `scikit-learn` dispone de implementaciones con validación cruzada integrada: `RidgeCV`, `LassoCV` y `ElasticNetCV`.
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+
+
+
