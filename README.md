@@ -873,5 +873,333 @@ $$\text{Reg}(\beta) = \lambda \left( (1 - \alpha)\|\beta\|_1 + \alpha\|\beta\|_2
 
 
 
+# 📊 Machine Learning - Clasificación
+
+Fundamentos teóricos sobre los algoritmos de clasificación en Machine Learning, las métricas de evaluación y el funcionamiento de la curva ROC.
+
+---
+
+## 1. Introducción al Aprendizaje Automático y Clasificación
+
+Dentro del Machine Learning existen tres paradigmas principales:
+* **Aprendizaje Supervisado:** Regresión y Clasificación.
+* **Aprendizaje No Supervisado:** Clusterización (*K-Means, Mean Shift, K-Medoids*) y Reducción de dimensionalidad (*PCA, Feature Selection, LDA*).
+* **Aprendizaje por Refuerzo** (*Reinforcement Learning*).
+
+### ¿Qué son los algoritmos de clasificación?
+Son modelos de **aprendizaje supervisado** cuyo objetivo es predecir **etiquetas de clase categóricas** para nuevas instancias basándose en datos previos.
+
+#### Tipos principales de clasificación:
+1. **Clasificación binaria:** Solo existen dos clases posibles (`1` o `0`). *Ejemplo: Detectar si un correo es spam (1) o no spam (0).*
+2. **Clasificación multi-clase:** Existen más de dos clases posibles. *Ejemplo: Reconocimiento de dígitos escritos a mano (del 0 al 9).*
+
+#### Algoritmos de clasificación más comunes:
+* Regresión logística (*Logistic Regression*)
+* Árbol de decisión (*Decision Tree*)
+* KNN (*K-Nearest Neighbors*)
+* Naive Bayes
+* SVC (*Support Vector Classifier*)
+* Random Forest
+* Deep Learning
+
+---
+
+## 2. El Problema de los Datos Desbalanceados
+
+Medir un modelo únicamente por su porcentaje global de aciertos puede llevar a conclusiones erróneas si las clases no están equilibradas.
+
+* **Ejemplo práctico:** En una consulta médica donde solo el **3%** de los pacientes tiene diabetes (Clase 1) y el **97%** no la tiene (Clase 0), un modelo malo que prediga siempre "no diabetes" obtendrá un **97% de Accuracy**, pero será completamente inútil para detectar la enfermedad.
+
+### Posibles soluciones ante datasets desbalanceados:
+1. **Cambiar la métrica** de evaluación por una adecuada al problema.
+2. **Conseguir más datos** de la clase minoritaria.
+3. **Resampling (Remuestreo):** Duplicar registros de la clase desfavorecida (*oversampling*) o eliminar registros de la clase más poblada (*undersampling*).
+4. **Generar datos sintéticos** (por ejemplo, técnicas como SMOTE).
+
+---
+
+## 3. Matriz de Confusión
+
+Herramienta tabular (especialmente útil en clasificación binaria) que permite visualizar el rendimiento del modelo comparando las **clases reales** (filas) frente a las **clases predichas** (columnas).
+
+### Notación base:
+* **`1` (Positivo):** Representa el evento o pregunta objetivo que queremos resolver (ej. *¿Quién impaga? ¿Quién sobrevive? ¿Quién da positivo?*).
+* **`0` (Negativo):** Representa la ausencia de dicho evento.
+
+| | Predicción: `0` (Negativo) | Predicción: `1` (Positivo) |
+| :--- | :---: | :---: |
+| **Real: `0` (Negativo)** | **TN** *(True Negative / Verdadero Negativo)* | **FP** *(False Positive / Falso Positivo)* |
+| **Real: `1` (Positivo)** | **FN** *(False Negative / Falso Negativo)* | **TP** *(True Positive / Verdadero Positivo)* |
+
+*(Nota: En problemas multiclase, la matriz se amplía a $N \times N$ clases, donde la diagonal principal refleja los aciertos).*
+
+---
+
+## 4. Métricas de Evaluación
+
+### 1. Accuracy (Exactitud)
+Proporción total de predicciones correctas frente al total de muestras evaluadas.
+$$\text{Accuracy} = \frac{TP + TN}{\text{Total de muestras}}$$
+* **Cuándo usarla:** Únicamente cuando el dataset está **balanceado**. Nunca usarla si una clase domina ampliamente sobre la otra.
+
+### 2. Precision (Precisión)
+De todas las instancias que el modelo predijo como positivas (`1`), cuántas lo eran realmente. Penaliza los **Falsos Positivos (FP)**.
+$$\text{Precision} = \frac{TP}{TP + FP}$$
+* **Cuándo priorizarla:** Cuando el coste de un Falso Positivo es muy alto y queremos asegurarnos de que, cuando el modelo diga `1`, realmente sea `1` (no importa si se escapa algún positivo como `0`).
+* **Ejemplo:** *Filtro de vídeos infantiles.* No se puede colar ningún vídeo inapropiado (`0`) como apto (`1`). Es preferible bloquear por error algún vídeo bueno (`FN`) antes que exponer a un niño a contenido malo (`FP`).
+
+### 3. Recall (Sensibilidad / TPR)
+De todos los casos positivos reales (`1`) que existían en los datos, cuántos fue capaz de capturar el modelo. Penaliza los **Falsos Negativos (FN)**.
+$$\text{Recall} = \frac{TP}{TP + FN}$$
+* **Cuándo priorizarla:** Cuando no nos podemos permitir que se escape ningún positivo (`1`) clasificado como negativo (`0`), aunque ello implique asumir falsas alarmas (`FP`).
+* **Ejemplo:** *Detección de ladrones en tienda o diagnóstico de cáncer.* No se puede escapar ningún ladrón ni enfermo (`FN` muy bajos), aunque haya que revisar a algún cliente inocente o hacer pruebas extra (`FP` altos).
+
+### 4. Specificity (Especificidad)
+De todos los casos negativos reales (`0`), cuántos clasificó correctamente el modelo.
+$$\text{Specificity} = \frac{TN}{TN + FP}$$
+* **Cuándo priorizarla:** Cuando el objetivo principal es asegurar la correcta clasificación de los negativos (`0`).
+
+### 5. F1-Score
+Métrica que combina **Precision** y **Recall** mediante su media armónica. Es muy útil cuando se busca un equilibrio entre ambas métricas o en datasets desbalanceados.
+$$F_1 = 2 \cdot \frac{\text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}$$
+*(En problemas multiclase, el **Macro F1** calcula el F1 de cada clase por separado y obtiene su promedio).*
+
+---
+
+## 5. Predicción Probabilística y Threshold (Umbral)
+
+Los algoritmos de clasificación no devuelven directamente una etiqueta (`0` o `1`), sino una **probabilidad** entre `0` y `1` para cada clase. Somos nosotros quienes definimos un **Threshold (umbral de decisión)** para convertir esa probabilidad en una clase final.
+
+* **Umbral por defecto (`0.5`):** Si la probabilidad de la clase `1` es mayor a `0.5`, se clasifica como `1`; de lo contrario, como `0`.
+* **Subir el threshold (ej. `> 0.5`):** El modelo se vuelve **más restrictivo** para asignar el `1`. Disminuyen los FP, pero **aumentan los FN** (se escapan más `1` como si fueran `0`).
+* **Bajar el threshold (ej. `< 0.5`):** El modelo se vuelve **más flexible** para asignar el `1`. Disminuyen los FN, pero **aumentan los FP** (se cuelan más `0` como si fueran `1`).
+
+---
+
+## 6. Curva ROC y AUC
+
+La **Curva ROC** (*Receiver Operating Characteristic*) es una representación gráfica de probabilidad (de `0` a `1`) que muestra la capacidad de un clasificador binario para distinguir entre clases a medida que varía su *threshold*.
+
+### Componentes de la curva:
+* **Eje X — FPR (*False Positive Rate*):** Proporción de negativos reales (`0`) clasificados erróneamente como positivos (`1`).
+  $$\text{FPR} = \frac{FP}{FP + TN}$$
+* **Eje Y — TPR (*True Positive Rate* / Recall):** Proporción de positivos reales (`1`) clasificados correctamente.
+  $$\text{TPR} = \frac{TP}{TP + FN}$$
+* **AUC (*Area Under the Curve*):** Área bajo la curva ROC (valor entre `0` y `1`) que resume el rendimiento global del modelo en un único número.
+
+### Cómo interpretar la Curva ROC:
+1. **Esquina superior izquierda (`AUC` cercano a `1`):** Cuanto más se acerque la curva a esta esquina y mayor sea el AUC, mejor distingue el modelo entre clases.
+2. **Diagonal central (`AUC = 0.5`):** Representa un **clasificador aleatorio** (sin capacidad predictiva). Cuanto más cerca esté la curva de esta línea, peor es el modelo.
+3. **Por debajo de la diagonal (`AUC < 0.5`):** El modelo predice peor que el azar (está invirtiendo las clases).
+4. **Ángulo recto perfecto (`AUC = 1.0`):** Clasificador perfecto. En la práctica, suele ser señal de alerta para revisar si hay fuga de datos (*data leakage*) o algún error en el entrenamiento.
+
+### Comportamiento según el Threshold en la curva:
+* **Zona superior derecha `(FPR ≈ 1, TPR ≈ 1)`:** Corresponde a un **threshold muy bajo** (cercano a `0`). Al ser extremadamente flexible, clasifica casi todo como `1`: acierta todos los positivos (`TP` altos, `FN = 0` $\rightarrow$ `TPR = 1`), pero comete muchos falsos positivos (`FP` altos, `TN = 0` $\rightarrow$ `FPR = 1`).
+* **Punto intermedio (ej. `(0.10, 0.60)`):** Indica que con ese umbral específico, el modelo tiene un `10%` de tasa de falsos positivos (`FPR = 0.10`) y logra identificar correctamente el `60%` de los casos positivos reales (`TPR = 0.60`).
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+
+# 🤖 Ejercicio Práctico: Regresión Logística Multiclase en Python
+
+Implementación de un modelo de **Regresión Logística** utilizando `scikit-learn` para clasificar el sistema operativo de los usuarios (**Windows**, **Linux** o **Mac**) a partir de su comportamiento de navegación web.
+
+---
+
+## 1. Descripción del Problema y Dataset
+
+El objetivo es resolver un problema de **clasificación supervisada multiclase**. A partir de cuatro variables numéricas de entrada ($X$), el modelo predice la variable objetivo ($y$) correspondiente al sistema operativo:
+
+* **Variables predictoras (`X`):**
+  * `duracion`: Tiempo de permanencia en la web.
+  * `paginas`: Número de páginas visitadas.
+  * `acciones`: Cantidad de acciones realizadas.
+  * `valor`: Valor asociado a las acciones.
+* **Variable objetivo (`clase` / `y`):**
+  * `0`: **Windows** (50.59% de los registros - 86 muestras)
+  * `1`: **Linux** (23.53% de los registros - 40 muestras)
+  * `2`: **Mac** (25.88% de los registros - 44 muestras)
+
+*(El dataset cuenta con un total de **170 registros** sin valores nulos).*
+
+---
+
+## 2. Flujo de Trabajo y Conceptos Clave del Modelo
+
+### 🔍 Análisis Exploratorio de Datos (EDA)
+Antes de entrenar el algoritmo, se inspeccionan los datos mediante:
+* **Estadística descriptiva (`describe()`, `info()`):** Para verificar tipos de datos, ausencia de nulos y rangos de valores (detectando alta dispersión en variables como `duracion`).
+* **Distribución de clases (`value_counts(normalize=True)`):** Para comprobar el balanceo de las categorías objetivo.
+* **Visualización (`seaborn`):** Uso de *boxplots* para observar valores atípicos (*outliers*) y *pairplots* (`kind='reg'`) diferenciados por clase para analizar la relación lineal entre variables.
+
+### ⚙️ Entrenamiento y Predicción (`LogisticRegression`)
+* **`max_iter` (Número máximo de iteraciones):** Controla cuántas iteraciones realiza el optimizador (`lbfgs` por defecto) para encontrar los mejores parámetros:
+  * *Pocas iteraciones:* El entrenamiento es más rápido, pero el algoritmo puede no converger y reducir la calidad de sus predicciones.
+  * *Más iteraciones:* Tarda más en ejecutarse y aumenta el riesgo de sobreajuste (*overfitting*) si no se controla.
+* **`predict(X)` vs. `predict_proba(X)`:**
+  * `predict()`: Devuelve directamente la etiqueta de la clase predicha (`0`, `1` o `2`).
+  * `predict_proba()`: Devuelve un array con las **probabilidades de pertenencia** a cada una de las clases (la suma de cada fila es `1.0`), asignando finalmente la clase con mayor probabilidad.
+* **`model.classes_`:** Muestra el orden interno en el que el modelo mapea las clases (`[0, 1, 2]`).
+
+---
+
+## 3. Validación y Optimización del Modelo
+
+Para evitar evaluar el modelo con los mismos datos con los que aprendió, se aplica una metodología rigurosa de validación:
+
+### 1. División Train / Test (`train_test_split`)
+* Se separa el dataset en un **80% para entrenamiento** (136 registros) y un **20% para prueba** (34 registros), fijando una semilla (`random_state=10`) para garantizar la reproducibilidad.
+
+### 2. Validación Cruzada (`KFold` + `cross_val_score`)
+* Se divide el conjunto de entrenamiento en **10 particiones (`n_splits=10`)**, entrenando y validando el modelo 10 veces de forma rotativa.
+* **¿Qué aporta el Cross-Validation?**
+  * Permite evaluar el rendimiento de forma mucho más confiable que con una única partición *train/test*.
+  * Permite medir la **estabilidad** del modelo mediante la desviación estándar (`std`): a menor desviación entre particiones, más consistente es el modelo (en el ejercicio: media de `~75.16%` y desviación de `~9.91%`).
+
+### 3. Ajuste de Hiperparámetros (`GridSearchCV`)
+* Se utiliza búsqueda en cuadrícula con validación cruzada (`cv=3`) para optimizar el hiperparámetro **`C`** (inverso de la fuerza de regularización), probando valores desde `0.1` hasta `9.9` en pasos de `0.2`.
+* Permite seleccionar automáticamente el mejor estimador (`best_estimator_`, en este caso con `C=7.3`) maximizando el `accuracy`.
+
+### 4. Persistencia del Modelo (`pickle`)
+* Una vez entrenado y optimizado, el modelo se serializa y guarda en disco (`modelo_prueba.pkl`) mediante la librería `pickle` para poder reutilizarlo en producción sin necesidad de reentrenar.
+
+---
+
+## 4. Métricas de Evaluación y Resultados
+
+Sobre el conjunto de prueba (`X_test`, 34 muestras), se evalúa el desempeño mediante:
+
+* **Accuracy y Error:**
+  * `accuracy_score()`: Mide el porcentaje global de aciertos (`73.53%` en la primera evaluación / `85%` tras optimizar).
+  * `Error = 1 - accuracy`: Porcentaje de fallos (`26.47%`).
+* **Matriz de Confusión (`confusion_matrix`):**
+  * Tabla $3 \times 3$ que cruza valores reales frente a predicciones. También se visualiza normalizada (`normalize='true'`) para interpretar los aciertos y errores en términos porcentuales.
+* **Matriz de Confusión Multietiqueta (`multilabel_confusion_matrix`):**
+  * Desglosa el problema multiclase en **tres matrices binarias individuales** ($2 \times 2$, una por cada clase bajo el enfoque *One-vs-Rest*), permitiendo analizar los Verdaderos Positivos (TP), Falsos Positivos (FP), Verdaderos Negativos (TN) y Falsos Negativos (FN) de cada sistema operativo por separado.
+* **Reporte de Clasificación (`classification_report`):**
+  * Resume **Precision**, **Recall**, **F1-Score** y **Support** (número de muestras reales) para cada clase, además de los promedios globales (`macro avg` y `weighted avg`).
+
+---
+
+## 5. Inferencia con Nuevos Registros
+
+Para predecir la clase de un usuario nuevo (`duracion=8, paginas=5, acciones=5, valor=2`), se construye un `DataFrame` con las mismas columnas de entrenamiento y se pasa su array de valores (`X_new.values`) a:
+* `model.predict(X_new.values)` $\rightarrow$ Predice la clase **`2` (Mac)**.
+* `model.predict_proba(X_new.values)` $\rightarrow$ Confirma una probabilidad del **`99.99%`** (`0.999998`) para dicha clase.
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+
+# 🖼️ Clasificación de Imágenes: Reconocimiento de Dígitos Manuscritos (0 al 9)
+
+Implementación de un modelo de **clasificación supervisada multiclase** utilizando **Regresión Logística** (`scikit-learn`) para reconocer dígitos escritos a mano (del `0` al `9`) a partir de imágenes en escala de grises.
+
+---
+
+## 1. Descripción del Dataset (`load_digits`)
+
+Se utiliza el dataset clásico de reconocimiento óptico de dígitos manuscritos de UCI ML integrado en `sklearn.datasets`:
+
+* **Total de muestras:** **1,797 imágenes** sin valores nulos.
+* **Dimensionalidad y características (`X`):**
+  * Cada imagen tiene una resolución de **$8 \times 8$ píxeles**, lo que equivale a un vector unidimensional de **64 características** (`shape = (1797, 64)`).
+  * Cada píxel contiene un valor entero entre **`0` y `16`** que representa su intensidad en escala de grises (generado originalmente al dividir mapas de bits de $32 \times 32$ en bloques de $4 \times 4$, reduciendo dimensionalidad y aportando invarianza ante pequeñas distorsiones).
+* **Variable objetivo (`y` / `target`):**
+  * **10 clases categóricas** correspondientes a los dígitos enteros del **`0` al `9`** (`shape = (1797,)`).
+  * **Dataset balanceado:** Cada dígito representa aproximadamente el **10%** del total de muestras (entre el `9.68%` y el `10.18%` por clase).
+
+### Estructura del objeto `digits`:
+* `digits.data`: Matriz plana de $1797 \times 64$ con los valores de los píxeles listos para entrenar el modelo.
+* `digits.images`: Matrices bidimensionales de $8 \times 8$ útiles para representar visualmente los números.
+* `digits.target`: Etiquetas reales de cada imagen (`0` a `9`).
+* `digits.DESCR`: Documentación técnica completa del dataset.
+
+---
+
+## 2. Procesamiento y Visualización de Imágenes
+
+Para poder visualizar las imágenes almacenadas como vectores planos de 64 elementos:
+1. Se utiliza `np.reshape(image, (8, 8))` para devolver cada vector a su matriz bidimensional original de $8 \times 8$ píxeles.
+2. Se grafican con `matplotlib.pyplot.imshow(..., cmap='binary')` (o `plt.cm.gray`) para representar los niveles de intensidad de tinta frente al fondo.
+
+---
+
+## 3. Entrenamiento del Modelo
+
+### 1. División Train / Test (`train_test_split`)
+* Se divide el conjunto de datos en **75% para entrenamiento** (`1,347` imágenes, `86,208` valores de píxeles en total) y **25% para prueba** (`450` imágenes), usando `random_state=0` para asegurar la reproducibilidad de los resultados.
+
+### 2. Regresión Logística Multiclase (`LogisticRegression`)
+* Se instancia el clasificador con **`max_iter=10000`** para garantizar que el algoritmo de optimización tenga suficientes iteraciones para converger en un espacio de 64 dimensiones y 10 clases.
+* El atributo `logisticRegr.classes_` confirma las 10 clases aprendidas por el modelo: `[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]`.
+
+---
+
+## 4. Inferencia y Predicción Probabilística
+
+El modelo permite realizar predicciones tanto discretas como probabilísticas sobre el conjunto de prueba (`x_test`):
+
+* **`predict()`:** Devuelve directamente el dígito con mayor probabilidad estimada para cada imagen.
+* **`predict_proba()`:** Devuelve un vector de **10 probabilidades** por imagen (una por cada dígito del `0` al `9`), donde la suma de todas las probabilidades es `1.0`.
+  * *Ejemplo:* Para una imagen cuya etiqueta real es `9`, el modelo asigna una probabilidad redondeada de `[0., 0., 0., 0., 0., 0., 0., 0., 0., 1.]` (`99.998%` de confianza para la clase `9`).
+
+---
+
+## 5. Evaluación del Rendimiento y Métricas
+
+Al tratarse de un **dataset balanceado**, el *Accuracy* es una métrica fiable y representativa, complementándose con un análisis detallado por clase:
+
+* **Accuracy Global (`score()`):** El modelo alcanza un **95.33%** de acierto sobre las `450` imágenes de prueba (`0.9533`).
+* **Matriz de Confusión ($10 \times 10$):**
+  * **Eje vertical (filas):** Etiquetas reales (*Actual label*) — permite identificar **Falsos Negativos (FN)**.
+  * **Eje horizontal (columnas):** Etiquetas predichas (*Predicted label*) — permite identificar **Falsos Positivos (FP)**.
+  * Se representa tanto en valores absolutos como normalizada (`normalize='true'`) mediante un mapa de calor (`seaborn.heatmap`) para visualizar rápidamente en qué dígitos se concentra el error (por ejemplo, confusiones ocasionales entre el `8` y el `1`, o el `2` y el `3`).
+* **Matriz de Confusión Multietiqueta (`multilabel_confusion_matrix`):**
+  * Genera **10 matrices binarias de $2 \times 2$** (una por cada dígito bajo el esquema *One-vs-Rest*), desglosando `TN`, `FP`, `FN` y `TP` de forma aislada para cada número.
+* **Reporte de Clasificación (`classification_report`):**
+  * Detalla **Precision**, **Recall**, **F1-Score** y **Support** para cada uno de los 10 dígitos:
+    * **Mejor rendimiento:** El dígito **`0`** logra un `1.00` (100%) en *Precision*, *Recall* y *F1-Score*.
+    * **Menor rendimiento:** El dígito **`8`** obtiene un `0.90` en *Precision*, *Recall* y *F1-Score*, siendo el número más propenso a confundirse con otros trazos.
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
 
 
