@@ -1284,12 +1284,8 @@ El *pruning* consiste en limitar la dimensión del árbol para evitar el sobreaj
 
 ## 6. Funcionamiento: Decision Tree Regression (Regresión)
 Los árboles regresores funcionan bajo la misma lógica recursiva que los clasificadores, pero con dos diferencias clave:
-1. **Predicción:** En lugar de predecir una clase, cada nodo hoja predice un **valor numérico continuo**, el cual corresponde al **promedio** de los valores objetivo ($y$) de las instancias de entrenamiento que caen en ese nodo:
-   $$\hat{y}_{\text{node}} = \frac{1}{m_{\text{node}}} \sum_{i \in \text{node}} y^{(i)}$$
-2. **Función de coste:** En lugar de minimizar la impureza (Gini/Entropía), el algoritmo busca dividir los datos minimizando la variación o el **Error Cuadrático Medio (MSE)**:
-   $$J(k, t_k) = \frac{m_{\text{left}}}{m} \text{MSE}_{\text{left}} + \frac{m_{\text{right}}}{m} \text{MSE}_{\text{right}}$$
-   Donde:
-   $$\text{MSE}_{\text{node}} = \sum_{i \in \text{node}} \left(\hat{y}_{\text{node}} - y^{(i)}\right)^2$$
+1. **Predicción:** En lugar de predecir una clase, cada nodo hoja predice un **valor numérico continuo**, el cual corresponde al **promedio** de los valores objetivo ($y$) de las instancias de entrenamiento que caen en ese nodo.
+2. **Función de coste:** En lugar de minimizar la impureza (Gini/Entropía), el algoritmo busca dividir los datos minimizando la variación o el **Error Cuadrático Medio (MSE)**.
 
 ---
 
