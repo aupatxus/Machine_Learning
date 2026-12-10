@@ -1203,3 +1203,219 @@ Al tratarse de un **dataset balanceado**, el *Accuracy* es una métrica fiable y
 
 
 
+
+
+# Machine Learning: Árboles de Decisión (Decision Trees)
+
+## 1. Contexto dentro del Machine Learning
+Los árboles de decisión pertenecen al grupo de algoritmos de **Aprendizaje Supervisado**, dentro del cual existen dos tareas principales:
+* **Regresión:** Predicción de valores numéricos continuos.
+* **Clasificación:** Predicción de categorías o clases discretas.
+
+*(Nota: Otros paradigmas del Machine Learning incluyen el Aprendizaje No Supervisado —clusterización y reducción de dimensionalidad— y el Aprendizaje por Refuerzo).*
+
+---
+
+## 2. Definición y Características Principales
+Un árbol de decisión es un algoritmo con las siguientes propiedades fundamentales:
+* **Supervisado:** Aprende a partir de datos etiquetados.
+* **White Box (Caja Blanca):** Es intrínsecamente explicable; sus reglas de decisión son fáciles de seguir e interpretar por humanos.
+* **Versátil:** Sirve tanto para problemas de **Clasificación** como de **Regresión**.
+* **No Lineal:** Es capaz de capturar relaciones complejas y no lineales entre las variables, dividiendo el espacio de datos en regiones rectangulares.
+
+---
+
+## 3. Terminología Clave
+* **Algoritmo CART (Classification and Regression Trees):** Algoritmo utilizado por defecto en librerías como `scikit-learn`. Genera árboles binarios (cada nodo se divide en exactamente dos ramas) y sirve tanto para clasificación como para regresión.
+* **Root Node (Nodo Raíz):** Representa la totalidad de la muestra de datos inicial, la cual se irá subdividiendo.
+* **Decision Node (Nodo de Decisión):** Nodo intermedio que evalúa una condición y se subdivide en otros subnodos.
+* **Terminal Node / Leaf Node (Nodo Terminal u Hoja):** Nodo final que no se puede subdividir más y que contiene la predicción final.
+* **Splitting (División):** Proceso de dividir un nodo en dos ramas basándose en condiciones lógicas de tipo `if-else`.
+* **Depth (Profundidad del árbol):** Número de niveles que tiene el árbol desde la raíz hasta las hojas más lejanas.
+
+---
+
+## 4. Funcionamiento: Decision Tree Classifier (Clasificación)
+
+### Proceso de construcción
+1. **Selección inicial:** Se divide el espacio muestral utilizando la variable más predictiva (la que mejor separa las clases de los datos).
+2. **Recursividad:** Tras la primera división, el árbol repite el proceso en el siguiente nivel con la siguiente variable que mejor separe los datos de cada subnodo.
+3. **Criterios de parada:** El crecimiento del árbol se detiene cuando ocurre alguna de estas condiciones:
+   * Todos los elementos de un nodo pertenecen a la misma clase (clasificación perfecta, *cuidado con el sobreajuste*).
+   * No es posible encontrar una división adicional que reduzca la impureza del nodo.
+   * El árbol alcanza un tamaño o profundidad máxima predefinida.
+4. **Predicción:** La clase asignada a un nodo hoja corresponde a la **moda** (clase mayoritaria) de las instancias de entrenamiento que caen en esa región.
+
+### ¿Cómo se eligen los mejores splits?
+El algoritmo CART busca el par **(variable $k$, umbral $t_k$)** (por ejemplo: `petal length <= 2.45 cm`) que minimice la suma ponderada de la impureza de sus nodos hijos.
+
+La función de coste que minimiza es:
+
+$$J(k, t_k) = \frac{m_{\text{left}}}{m} G_{\text{left}} + \frac{m_{\text{right}}}{m} G_{\text{right}}$$
+
+Donde:
+* $G_{\text{left/right}}$: Mide la impureza del subconjunto izquierdo o derecho.
+* $m_{\text{left/right}}$: Número de instancias en el subconjunto izquierdo o derecho.
+* $m$: Número total de instancias en el nodo padre.
+
+#### Medidas de Impureza (`criterion` en `scikit-learn`)
+* **Impureza de Gini (por defecto):**
+  $$\text{Gini} = \sum_{i=1}^{C} f_i (1 - f_i)$$
+* **Entropía:**
+  $$\text{Entropy} = \sum_{i=1}^{C} -f_i \log(f_i)$$
+
+*(Donde $f_i$ es la frecuencia de la etiqueta $i$ en el nodo y $C$ es el número total de clases únicas).*
+
+---
+
+## 5. Profundidad del Árbol, Overfitting y Pruning
+
+### Riesgo de Overfitting (Sobreajuste)
+Los árboles de decisión son **modelos no paramétricos**: hacen muy pocas suposiciones previas sobre la distribución de los datos (a diferencia de la regresión lineal). Debido a esta libertad, si no se restringe su crecimiento, el árbol se ajustará en exceso a los datos de entrenamiento, memorizando el ruido y provocando **overfitting** (bajo error en *train*, pero alto error en *test*).
+
+### Solución: Pruning (Poda)
+El *pruning* consiste en limitar la dimensión del árbol para evitar el sobreajuste y mejorar su capacidad de generalización. En `scikit-learn` se controla mediante hiperparámetros como:
+* `max_depth`: Limita el número máximo de niveles de profundidad del árbol.
+* `min_samples_split`: Número mínimo de muestras que debe tener un nodo para poder dividirse.
+* `min_samples_leaf`: Número mínimo de muestras que debe tener un nodo hoja (terminal).
+* `max_features`: Número máximo de variables a considerar al buscar la mejor división en cada nodo.
+
+---
+
+## 6. Funcionamiento: Decision Tree Regression (Regresión)
+Los árboles regresores funcionan bajo la misma lógica recursiva que los clasificadores, pero con dos diferencias clave:
+1. **Predicción:** En lugar de predecir una clase, cada nodo hoja predice un **valor numérico continuo**, el cual corresponde al **promedio** de los valores objetivo ($y$) de las instancias de entrenamiento que caen en ese nodo:
+   $$\hat{y}_{\text{node}} = \frac{1}{m_{\text{node}}} \sum_{i \in \text{node}} y^{(i)}$$
+2. **Función de coste:** En lugar de minimizar la impureza (Gini/Entropía), el algoritmo busca dividir los datos minimizando la variación o el **Error Cuadrático Medio (MSE)**:
+   $$J(k, t_k) = \frac{m_{\text{left}}}{m} \text{MSE}_{\text{left}} + \frac{m_{\text{right}}}{m} \text{MSE}_{\text{right}}$$
+   Donde:
+   $$\text{MSE}_{\text{node}} = \sum_{i \in \text{node}} \left(\hat{y}_{\text{node}} - y^{(i)}\right)^2$$
+
+---
+
+## 7. Explicabilidad: Feature Importance
+Al ser un modelo *white box*, una vez entrenado permite conocer la importancia relativa de cada variable predictora mediante el atributo `feature_importances_`:
+* Devuelve un valor entre **0 y 1** para cada variable (cuanto más cercano a 1, mayor es su peso en la predicción del *target*).
+* Se calcula midiendo cuánto reduce la impureza cada nodo que usa esa variable, ponderado por la probabilidad de alcanzar dicho nodo.
+* Este mismo principio se extiende a modelos de ensamble basados en árboles como **Random Forest** o **Gradient Boosting**.
+
+---
+
+## 8. Ventajas e Inconvenientes
+
+| Ventajas | Inconvenientes |
+| :--- | :--- |
+| **Eficiencia:** Computacionalmente rápidos de entrenar y predecir. | **Precisión limitada:** Superados por modelos más complejos (ensembles o redes neuronales). |
+| **Poco preprocesado:** No requieren escalar, normalizar ni estandarizar variables. | **Inestabilidad:** Muy sensibles a pequeñas variaciones en los datos de entrenamiento. |
+| **Robustez:** Resisten bien la presencia de *outliers* y variables irrelevantes. | **Propensos al overfitting:** Si no se limita su tamaño, memorizan los datos. |
+| **Interpretabilidad:** Si son poco profundos, son muy fáciles de entender y visualizar. | **Pérdida de claridad al crecer:** Árboles muy grandes se vuelven difíciles de interpretar. |
+| **Flexibilidad de datos:** Funcionan tanto con pocos como con muchos datos de entrenamiento. | **Propagación de errores:** Como cada *split* depende del anterior, un error arriba afecta a todo el subárbol. |
+
+---
+
+## 9. Conclusiones Prácticas y Recursos
+* **Valor en negocio:** Aunque existen algoritmos más precisos, los árboles de decisión son ideales para explicar resultados a usuarios de negocio gracias a su visualización intuitiva y su explicabilidad (`feature_importances_`).
+* **Base fundamental:** Comprender su funcionamiento es imprescindible para dominar algoritmos avanzados basados en combinaciones de árboles, como **Random Forest**, **Gradient Boosting** o **XGBoost**.
+* **Importancia del EDA:** Realizar un buen análisis exploratorio previo ayuda a decidir si la frontera de decisión de los datos se adapta mejor a cortes ortogonales (árboles) o a tendencias continuas (regresión lineal).
+* **Recurso visual recomendado:** [A Visual Introduction to Machine Learning (R2D3)](http://r2d3.us)
+
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+# Práctica: Árboles de Decisión con Scikit-Learn (Decision Trees)
+
+---
+
+## 1. Configuración y Entorno de Trabajo
+Para garantizar la reproducibilidad de los experimentos y la correcta visualización de las fronteras de decisión, se establecen las siguientes bases:
+* **Reproducibilidad:** Se fija una semilla aleatoria (`np.random.seed(42)`) para obtener resultados consistentes entre ejecuciones.
+* **Librerías principales:** Uso de `numpy`, `matplotlib` y `scikit-learn` (específicamente `DecisionTreeClassifier` y `DecisionTreeRegressor`).
+
+---
+
+## 2. Clasificación con Árboles de Decisión (`DecisionTreeClassifier`)
+
+### Entrenamiento y Visualización
+* **Dataset utilizado:** Conjunto de datos **Iris**, tomando únicamente dos características (*features*): longitud del pétalo (`petal length`) y ancho del pétalo (`petal width`) para clasificar entre tres especies (`setosa`, `versicolor`, `virginica`).
+* **Interpretabilidad (White Box):** Mediante `sklearn.tree.plot_tree(..., filled=True)` es posible visualizar la estructura exacta del árbol, incluyendo las condiciones de corte, el índice de impureza de Gini, el número de muestras (`samples`), la distribución por clase (`value`) y la clase predicha (`class`).
+* **Fronteras de decisión ortogonales:** Al graficar las regiones de decisión, se observa que los árboles dividen el espacio de características mediante **líneas rectas perpendiculares a los ejes** (cortes ortogonales en cada nivel de profundidad `Depth=1`, `Depth=2`, etc.).
+
+### Predicción de Clases y Probabilidades
+Un árbol entrenado ofrece dos métodos principales para realizar inferencias sobre nuevas instancias (por ejemplo, una flor con pétalo de `4 cm` de largo y `1.9 cm` de ancho):
+1. **Estimación de probabilidades (`predict_proba`):** Calcula la proporción de instancias de cada clase que caen en el nodo hoja correspondiente (ej. `[0.0, 0.333, 0.667]`).
+2. **Predicción directa (`predict`):** Devuelve la clase con mayor probabilidad (la moda del nodo hoja; en el ejemplo anterior, la clase `2` correspondiente a *Iris virginica*).
+
+---
+
+## 3. Limitaciones e Inestabilidad de los Árboles de Decisión
+
+### Sensibilidad a variaciones en los datos de entrenamiento
+Los árboles de decisión tienen una **alta varianza**: pequeños cambios en el conjunto de entrenamiento pueden generar estructuras de árbol completamente distintas.
+* **Experimento realizado:** Al eliminar una única instancia específica del dataset Iris (la flor *Iris versicolor* más ancha, con pétalos de `4.8 cm x 1.8 cm`) y reentrenar el modelo, las fronteras de decisión cambian drásticamente (pasando de cortes verticales y horizontales escalonados a cortes puramente horizontales).
+
+### Sensibilidad a la rotación de los datos
+Debido a que los árboles siempre realizan divisiones perpendiculares a los ejes de coordenadas, son muy sensibles a la orientación de los datos:
+* **Experimento realizado:** Se generó un conjunto de datos linealmente separable por una línea vertical ($x_1 > 0$). El árbol lo resolvió con un único corte limpio. Sin embargo, al rotar exactamente esos mismos datos **45 grados** ($\pi/4$), el árbol se vio obligado a crear una frontera de decisión en forma de "escalera" con múltiples cortes innecesarios, reduciendo su capacidad de generalización.
+* **Solución habitual:** Aplicar **PCA (Análisis de Componentes Principales)** antes de entrenar el árbol suele orientar mejor los datos respecto a los ejes.
+
+---
+
+## 4. Regularización y Control del Overfitting
+Al ser modelos **no paramétricos**, si no se restringe su crecimiento, los árboles se adaptan en exceso a los datos de entrenamiento (*overfitting*).
+* **Experimento realizado (Dataset `make_moons` con ruido):**
+  * **Sin restricciones (hiperparámetros por defecto):** El árbol memoriza los puntos atípicos (*outliers*) y crea regiones aisladas y complejas para clasificar cada dato individual, provocando sobreajuste.
+  * **Con regularización (`min_samples_leaf=4`):** Al exigir un mínimo de 4 muestras por nodo hoja, se eliminan los cortes extremos provocados por el ruido, logrando fronteras mucho más suaves que **generalizan mejor** ante datos nuevos.
+
+---
+
+## 5. Regresión con Árboles de Decisión (`DecisionTreeRegressor`)
+
+### Funcionamiento y Predicción por Escalones
+Para problemas de regresión (probado sobre una función cuadrática con ruido aleatorio: $y = 4(x - 0.5)^2 + \text{ruido}$), el modelo se comporta de la siguiente manera:
+* **Predicción constante por región:** En lugar de ajustar una curva continua, el árbol divide el rango de la variable $x$ en intervalos y predice un **valor constante** (el promedio de los valores $y$ de esa región), generando una gráfica con forma de **función escalonada**.
+* **Impacto de la profundidad (`max_depth`):**
+  * Con `max_depth=2`, el árbol divide el espacio en 4 regiones (escalones).
+  * Con `max_depth=3`, el árbol subdivide cada región anterior, generando 8 escalones que se aproximan más a la curva cuadrática.
+
+### Regularización en Regresión
+Al igual que en clasificación, un árbol regresor sin restricciones (`DecisionTreeRegressor()`) sufre un severo **overfitting**, generando decenas de escalones irregulares que intentan pasar por cada punto de ruido del entrenamiento. Al aplicar regularización con `min_samples_leaf=10`, el modelo ignora el ruido individual y produce una aproximación escalonada limpia y representativa de la tendencia real.
+
+---
+
+## 6. Resumen de Hiperparámetros Clave para Ajuste (*Tuning*)
+Para optimizar un árbol de decisión (por ejemplo, mediante `GridSearchCV`), los principales hiperparámetros de control son:
+* `criterion`: Función para medir la calidad de una división (`"gini"` o `"entropy"` en clasificación; `"squared_error"`/MSE en regresión).
+* `max_depth`: Profundidad máxima permitida para el árbol.
+* `min_samples_leaf`: Número mínimo de muestras requeridas para formar un nodo hoja (muy efectivo para suavizar el modelo y evitar *overfitting*).
+* `min_samples_split`: Número mínimo de muestras necesarias para que un nodo interno pueda dividirse.
+
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
