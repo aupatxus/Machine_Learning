@@ -1415,3 +1415,260 @@ Para optimizar un árbol de decisión (por ejemplo, mediante `GridSearchCV`), lo
 
 
 
+
+# Machine Learning – Ensembling
+
+## 📖 Introducción y Concepto Básico
+
+Los **modelos ensamblados** (*ensemble models*) combinan las decisiones de múltiples modelos individuales para mejorar su **precisión y estabilidad**. Se caracterizan por comportarse muy bien y reducir significativamente la **varianza** (*variance*), siendo los algoritmos más utilizados para ganar competiciones como las de Kaggle.
+
+### La analogía del concurso de televisión
+Imagina un concurso en el que 7 participantes responden a 5 preguntas de forma individual, obteniendo porcentajes de acierto bajos de manera aislada (entre el **40% y el 60%**). Sin embargo, al aplicar un sistema de **votación mayoritaria** en cada pregunta, el equipo alcanza un **80% de aciertos**. 
+* **Conclusión:** Un conjunto de modelos débiles trabajando en equipo supera el rendimiento de cada modelo por separado.
+
+---
+
+## 🗂️ Clasificación de los Ensembles
+
+Existen dos grandes familias de métodos de ensamblado, disponibles en `scikit-learn` (`sklearn`) tanto para **clasificación** como para **regresión**:
+
+1. **Métodos Paralelos (Votación):** Varios modelos trabajan de forma independiente y en paralelo, agregando sus salidas (*outputs*) al final.
+   * **Distintos modelos (*Voting*):** Se combinan algoritmos de diferente naturaleza (ej. Regresión Logística, SVM, Árboles de Decisión).
+   * **Mismos modelos:** Todos los estimadores son del mismo tipo (ej. varios `DecisionTree` o `LogisticRegression`) y se diferencian por el muestreo de datos:
+     * **Bagging:** Muestreo **con** reemplazamiento (*bootstrapping*).
+     * **Pasting:** Muestreo **sin** reemplazamiento.
+2. **Métodos Secuenciales (*Boosting*):** Los modelos se entrenan uno tras otro. El *output* (y los errores) de un modelo sirven de *input* para el siguiente, corrigiendo progresivamente los fallos del predecesor.
+
+---
+
+## 🗳️ Algoritmos Paralelos: Votación, Bagging y Pasting
+
+### 1. ¿Cómo se realizan las predicciones?
+* **Clasificación – Hard Voting:** Se elige la clase más votada por los modelos (se calcula la **moda**).
+* **Clasificación – Soft Voting:** Se promedian las probabilidades predichas por cada modelo para cada clase y se selecciona la clase con la **probabilidad media más alta**.
+* **Regresión:** Se calcula la **media aritmética** de las predicciones de todos los modelos.
+
+### 2. Voting (Modelos distintos)
+Combina predictores diversos entrenados sobre el mismo conjunto de datos.
+* **Implementación en `sklearn`:** `VotingClassifier` y `VotingRegressor`.
+
+### 3. Bagging (*Bootstrap Aggregating*) y Pasting
+Entrenan múltiples instancias del **mismo algoritmo** sobre distintos subconjuntos aleatorios del *dataset* de entrenamiento:
+* **Bagging:** Utiliza muestreo **con reemplazamiento** (una misma observación puede aparecer varias veces en el entrenamiento de un mismo modelo).
+* **Pasting:** Utiliza muestreo **sin reemplazamiento**. Por lo general, **Bagging suele ofrecer mejores resultados** que Pasting.
+* **Implementación en `sklearn`:** `BaggingClassifier` y `BaggingRegressor` (para aplicar Pasting basta con configurar el hiperparámetro `bootstrap=False`).
+
+---
+
+## 🌲 Random Forest
+
+Es el algoritmo de *bagging* más popular y utiliza **árboles de decisión** como estimadores base (`RandomForestClassifier` y `RandomForestRegressor`).
+
+### Funcionamiento paso a paso:
+1. Se define la cantidad total de árboles que se van a entrenar (`n_estimators`).
+2. Se aplica **bootstrapping**: cada árbol se entrena con una muestra aleatoria con reemplazamiento del conjunto de entrenamiento (*train*).
+3. En cada división (*split*) de un nodo, cada árbol evalúa únicamente un **subconjunto aleatorio de características** (*features*), configurable en `sklearn`.
+4. Una vez entrenados todos los árboles, se agrega el resultado mediante el sistema de votación de *bagging* (moda en clasificación, media en regresión).
+
+### Feature Importance (Importancia de las características)
+Random Forest permite medir cuánto aporta cada *feature* a las predicciones finales calculando la reducción media de impureza (**Gini** o **entropía**) que genera a lo largo de todos los árboles. `sklearn` normaliza estos valores para que su suma sea **1** (las variables más influyentes tendrán valores más cercanos a 1).
+
+```python
+from sklearn.datasets import load_iris
+from sklearn.ensemble import RandomForestClassifier
+
+iris = load_iris()
+rnd_clf = RandomForestClassifier(n_estimators=500, n_jobs=-1)
+rnd_clf.fit(iris["data"], iris["target"])
+
+for name, score in zip(iris["feature_names"], rnd_clf.feature_importances_):
+    print(name, score)
+```
+*(Ejemplo de salida en Iris: `petal length` ~0.44 y `petal width` ~0.42 son las variables más determinantes).*
+
+---
+
+## 🚀 Algoritmos Secuenciales: Boosting
+
+A diferencia del *bagging* (modelos independientes), en el **Boosting** existe una dependencia secuencial: cada modelo intenta corregir las debilidades y errores de su predecesor. Los algoritmos principales son **AdaBoost**, **Gradient Boosting** y **XGBoost**.
+
+### 1. AdaBoost (*Adaptive Boosting*)
+Entrena secuencialmente modelos iguales (generalmente árboles de decisión) poniendo el foco en las observaciones mal clasificadas. La predicción final es una **combinación lineal ponderada** de todos los estimadores según su peso $\alpha$:
+
+$$y = \alpha_1 \cdot \text{Modelo}_1 + \alpha_2 \cdot \text{Modelo}_2 + \dots + \alpha_n \cdot \text{Modelo}_n$$
+
+#### Proceso de entrenamiento:
+1. **Ponderación inicial:** Se asigna el mismo peso inicial $w^{(i)} = \frac{1}{m}$ a todas las $m$ observaciones del *dataset* (se pasa mediante `.fit(sample_weight)`).
+2. **Tasa de error ponderada ($r_j$):** Se entrena el modelo y se calcula la proporción de pesos de los fallos respecto al peso total:
+   $$r_j = \frac{\sum_{i=1, \hat{y}_j^{(i)} \neq y^{(i)}}^{m} w^{(i)}}{\sum_{i=1}^{m} w^{(i)}}$$
+   *(Cuanto más cercano a 0, mejor es el predictor).*
+3. **Peso del estimador ($\alpha_j$):** Se calcula la importancia que tendrá este modelo en la votación final usando el *learning rate* ($\eta$):
+   $$\alpha_j = \eta \log \frac{1 - r_j}{r_j}$$
+   * Si $r = 0.5$ (aleatorio) $\rightarrow \alpha = 0$.
+   * Si $r < 0.5$ (buen estimador) $\rightarrow \alpha > 0$ (mayor peso cuanto más preciso).
+   * Si $r > 0.5$ (mal estimador) $\rightarrow \alpha < 0$.
+4. **Actualización de pesos de las observaciones:** Se penalizan los errores aumentando su peso para que el siguiente modelo les preste más atención:
+   $$w^{(i)} \leftarrow \begin{cases} w^{(i)} & \text{si } \hat{y}_j^{(i)} = y^{(i)} \\ w^{(i)} \exp(\alpha_j) & \text{si } \hat{y}_j^{(i)} \neq y^{(i)} \end{cases}$$
+5. **Normalización:** Se normalizan todos los pesos $w^{(i)}$ para que vuelvan a sumar 1 y se repite el ciclo con el siguiente estimador.
+
+### 2. Gradient Boosting
+Al igual que AdaBoost, entrena árboles de decisión de forma secuencial y la salida final es la suma de todos los estimadores. Sin embargo, en lugar de modificar los pesos de las observaciones en cada iteración, **Gradient Boosting entrena cada nuevo árbol para predecir y minimizar los errores residuales (residuos) del modelo anterior**:
+* **Árbol 1:** Se entrena con $(X, y)$ y obtiene los residuos $r_1 = y - \hat{y}_1$.
+* **Árbol 2:** Se entrena con $(X, r_1)$ para predecir esos errores, generando nuevos residuos $r_2 = r_1 - \hat{r}_1$.
+* **Árbol $N$:** Se entrena con $(X, r_{N-1})$ hasta minimizar el error global.
+
+---
+
+## 📚 Bibliografía y Recursos Recomendados
+* **Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow** – *Capítulo 7: Ensemble Learning and Random Forests* ([O'Reilly](https://oreilly.com))
+* [Simple Guide for Ensemble Learning Methods – Towards Data Science](https://towardsdatascience.com)
+* [How Does XGBoost Work? – Towards Data Science](https://towardsdatascience.com)
+* [Visualización interactiva de Random Forest](https://github.io)
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+# Práctica: Modelos de Ensamblado (*Ensembles*) en Python
+
+Implementación práctica y los conceptos clave de los principales algoritmos de **Ensemble Learning** utilizando `scikit-learn` y `xgboost` aplicados sobre dos problemas:
+1. **Clasificación:** Predicción de supervivencia en el dataset del Titanic (`titanic_modified.csv`).
+2. **Regresión:** Predicción del precio de viviendas (`USA_Housing.csv`).
+
+---
+
+## 1. Voting Classifier (`VotingClassifier`)
+
+El sistema de votación combina las predicciones de múltiples clasificadores de distinta naturaleza (Regresión Logística, Random Forest, SVM, Árbol de Decisión, etc.).
+
+### Proceso de implementación
+1. Declarar individualmente cada uno de los clasificadores que participarán en el ensamblado.
+2. Agrupar los estimadores en una lista de tuplas con el formato `[('identificador', modelo)]`.
+3. Instanciar y entrenar el `VotingClassifier`.
+
+### Tipos de votación
+* **Hard Voting (`voting='hard'`):** Tiene en cuenta únicamente la clase final predicha por cada modelo y elige la más votada (mayoría).
+* **Soft Voting (`voting='soft'`):** Tiene en cuenta las probabilidades predichas por cada clasificador. Por defecto, `sklearn` utiliza *soft voting* si todos los modelos lo soportan.
+  * *Nota técnica sobre SVM:* `SVC` no calcula probabilidades por defecto, por lo que es necesario instanciarlo con `probability=True` (lo que hace que realice internamente una validación cruzada para estimarlas).
+
+### Resultados obtenidos en el notebook (Accuracy)
+* **Hard Voting:** `0.7933` (similar a los mejores modelos individuales).
+* **Soft Voting:** `0.8045` (supera a todos los modelos individuales por separado, incluyendo Regresión Logística con `0.7989`).
+
+```python
+from sklearn.ensemble import VotingClassifier
+
+estimators = [('lr', log_clf), ('rf', rnd_clf), ('svc', svm_clf)]
+soft_voting_clf = VotingClassifier(estimators=estimators, voting='soft')
+soft_voting_clf.fit(X_train, y_train)
+```
+
+---
+
+## 2. Bagging Classifier (`BaggingClassifier`)
+
+A diferencia del *Voting*, en **Bagging** (*Bootstrap Aggregating*) se utiliza **siempre el mismo tipo de algoritmo** (habitualmente árboles de decisión) entrenado sobre distintas muestras aleatorias con reemplazamiento.
+
+* **Rendimiento:** Un conjunto de 300 árboles de profundidad 3 entrenados con *bootstrapping* alcanza un *accuracy* de `0.8101`, superando claramente a un único `DecisionTreeClassifier` con los mismos parámetros (`0.7709`).
+
+```python
+from sklearn.ensemble import BaggingClassifier
+from sklearn.tree import DecisionTreeClassifier
+
+bag_clf = BaggingClassifier(
+    estimator=DecisionTreeClassifier(max_depth=3, random_state=42),
+    n_estimators=300, # Cantidad de modelos
+    max_samples=100,  # Muestras utilizadas en bootstrapping
+    bootstrap=True,   # Muestreo con reemplazamiento
+    random_state=42
+)
+```
+
+---
+
+## 3. Random Forest (`RandomForestClassifier` y `RandomForestRegressor`)
+
+Es la implementación optimizada de *bagging* con árboles de decisión. Cuenta con todos los hiperparámetros propios de un `DecisionTree` combinados con los de un algoritmo de *Bagging*.
+
+### Importancia de características (*Feature Importance*)
+En cada división (*split*) de los árboles se calcula el **IG (*Information Gain*)** midiendo la entropía antes y después de la división. `sklearn` pondera esta ganancia de información en cada *split* según la variable utilizada para obtener la importancia relativa de cada *feature* (`rnd_clf.feature_importances_`).
+
+### Hiperparámetros clave en Random Forest
+1. **`n_estimators`:** Número de árboles que participarán en las votaciones. Cuantos más, mejor, ya que **no producen overfitting**. Resulta especialmente útil en datasets complejos, aunque más de 200 suele ser redundante.
+2. **`max_depth`:** Profundidad máxima de los árboles. A mayor profundidad, mayor complejidad del modelo pero menor capacidad de generalización. Lo habitual es no superar valores de 20 o 30.
+3. **`max_features`:** Número de características a evaluar en cada *split*. Cuanto más bajo, mejor generaliza el modelo y menor es el *overfitting*. Debe ser siempre menor que el total de *features* del dataset o lanzará un error.
+4. **`min_samples_split`:** Cantidad mínima de muestras que debe tener un nodo antes de dividirse (por defecto `2`). Valores bajos (`< 50`) suelen dar buenos resultados; valores altos mejoran la generalización a costa de reducir precisión.
+5. **`min_samples_leaf`:** Cantidad mínima de muestras permitidas en un nodo hoja (*leaf node*, nodo terminal). Valores bajos (`< 50`) funcionan bien.
+
+---
+
+## 4. AdaBoost (`AdaBoostClassifier` y `AdaBoostRegressor`)
+
+Entrena estimadores de forma secuencial donde cada modelo intenta corregir los errores de su predecesor, calculando también la importancia de variables (`feature_importances_`).
+
+### Hiperparámetros clave en AdaBoost
+1. **`n_estimators`:** Número de árboles que participan en la corrección secuencial. Si se corrige el error por completo, el entrenamiento se detiene. Valores superiores a 100 suelen provocar *overfitting*, dependiendo del volumen y complejidad de los datos.
+2. **`learning_rate`:** Factor de contribución de cada nuevo árbol (no suele superar el valor `1`). Valores altos hacen que cada árbol aporte más (mayor precisión pero más riesgo de *overfitting*).
+   * *Nota de rendimiento:* Un `learning_rate` bajo junto con un número muy alto de estimadores no garantiza mayor precisión y sí conlleva un **alto coste computacional**.
+3. **`algorithm`:** Puede ser `'SAMME'` o `'SAMME.R'`. `'SAMME.R'` utiliza las probabilidades predichas para actualizar los modelos aditivos (análogo al *soft voting*) y converge más rápido que `'SAMME'`, que utiliza directamente las clases predichas (*hard voting*).
+4. **`estimator`:** Modelo base utilizado (por defecto un árbol de decisión, aunque admite otros como `SVC` o `LogisticRegression`).
+5. **`max_depth`:** **No es un hiperparámetro directo de `AdaBoostClassifier`**, sino del `DecisionTreeClassifier` base. Se debe configurar previamente el árbol con la profundidad deseada y pasarlo como `estimator`. A mayor profundidad, mayor precisión pero mayor *overfitting*.
+
+---
+
+## 5. Gradient Boosting (`GradientBoostingClassifier` y `GradientBoostingRegressor`)
+
+A diferencia de AdaBoost, **Gradient Boosting funciona exclusivamente con árboles de decisión** (no permite cambiar el estimador base), por lo que sus hiperparámetros incluyen directamente los del árbol.
+
+### Funcionamiento mediante residuos
+En lugar de reponderar observaciones, cada nuevo árbol se entrena para predecir los **errores residuales** del conjunto anterior:
+1. El primer árbol $h_1(x)$ se entrena sobre $(X, y)$.
+2. El segundo árbol $h_2(x)$ se entrena sobre los residuos $y_2 = y - h_1(x)$.
+3. El tercer árbol $h_3(x)$ se entrena sobre los nuevos residuos $y_3 = y_2 - h_2(x)$.
+4. La predicción final es la suma de todos los árboles: $h(x) = h_1(x) + h_2(x) + h_3(x)$.
+
+### Hiperparámetros clave en Gradient Boosting
+1. **`n_estimators`:** Número de árboles secuenciales (valores > 100 suelen tender al sobreajuste).
+2. **`learning_rate`:** Controla cuánto aporta cada árbol a la corrección. Un *learning rate* muy bajo con muchos estimadores dispara el coste computacional sin asegurar mejoría.
+3. **`max_depth`:** Controla la complejidad de cada árbol individual (mayor profundidad = mayor precisión y mayor *overfitting*).
+4. Admite además todos los hiperparámetros de regularización de árboles vistos en **Random Forest** (`max_features`, `min_samples_split`, `min_samples_leaf`).
+
+---
+
+## 6. XGBoost (`XGBClassifier` y `XGBRegressor`) y LightGBM
+
+**XGBoost** (*Extreme Gradient Boosting*) es una implementación avanzada y optimizada de Gradient Boosting que destaca por:
+* Permitir **regularización** nativa del modelo para evitar el sobreajuste.
+* **Manejar valores nulos (*missings*) de forma automática**, evitando la necesidad de limpiar completamente el dataset antes de entrenar.
+* Obtener los mejores resultados en el notebook tanto en regresión (`MAE: 40,058` frente a `49,660` de GradientBoosting y `122,085` de RandomForest) como en clasificación (`Accuracy: 0.8156`).
+
+### Hiperparámetros clave en XGBoost
+1. **`n_estimators`:** Número de rondas/árboles de boosting (igual que en Gradient Boosting).
+2. **`booster`:** Tipo de modelo que se ejecuta en cada iteración. Puede ser basado en árboles (`gbtree`, el más habitual y efectivo) o lineal (`gblinear`).
+3. **`learning_rate` (o `eta`):** Tasa de aprendizaje equivalente al `learning_rate` de Gradient Boosting.
+4. **`max_depth`:** Profundidad máxima de los árboles.
+
+### Recursos adicionales mencionados en el notebook
+* [Documentación oficial de XGBoost (API de Scikit-Learn)](https://readthedocs.io)
+* [Guía completa de ajuste de hiperparámetros en XGBoost (Analytics Vidhya)](https://analyticsvidhya.com)
+* [Documentación oficial de LightGBM](https://readthedocs.io)
+
+
+
+
+
+
+
+<hr>
