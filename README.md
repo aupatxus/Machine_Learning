@@ -1500,15 +1500,13 @@ $$y = \alpha_1 \cdot \text{Modelo}_1 + \alpha_2 \cdot \text{Modelo}_2 + \dots + 
 #### Proceso de entrenamiento:
 1. **Ponderación inicial:** Se asigna el mismo peso inicial $w^{(i)} = \frac{1}{m}$ a todas las $m$ observaciones del *dataset* (se pasa mediante `.fit(sample_weight)`).
 2. **Tasa de error ponderada ($r_j$):** Se entrena el modelo y se calcula la proporción de pesos de los fallos respecto al peso total:
-   $$r_j = \frac{\sum_{i=1, \hat{y}_j^{(i)} \neq y^{(i)}}^{m} w^{(i)}}{\sum_{i=1}^{m} w^{(i)}}$$
    *(Cuanto más cercano a 0, mejor es el predictor).*
 3. **Peso del estimador ($\alpha_j$):** Se calcula la importancia que tendrá este modelo en la votación final usando el *learning rate* ($\eta$):
    $$\alpha_j = \eta \log \frac{1 - r_j}{r_j}$$
    * Si $r = 0.5$ (aleatorio) $\rightarrow \alpha = 0$.
    * Si $r < 0.5$ (buen estimador) $\rightarrow \alpha > 0$ (mayor peso cuanto más preciso).
    * Si $r > 0.5$ (mal estimador) $\rightarrow \alpha < 0$.
-4. **Actualización de pesos de las observaciones:** Se penalizan los errores aumentando su peso para que el siguiente modelo les preste más atención:
-   $$w^{(i)} \leftarrow \begin{cases} w^{(i)} & \text{si } \hat{y}_j^{(i)} = y^{(i)} \\ w^{(i)} \exp(\alpha_j) & \text{si } \hat{y}_j^{(i)} \neq y^{(i)} \end{cases}$$
+4. **Actualización de pesos de las observaciones:** Se penalizan los errores aumentando su peso para que el siguiente modelo les preste más atención.
 5. **Normalización:** Se normalizan todos los pesos $w^{(i)}$ para que vuelvan a sumar 1 y se repite el ciclo con el siguiente estimador.
 
 ### 2. Gradient Boosting
