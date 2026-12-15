@@ -1705,7 +1705,6 @@ Es la métrica más utilizada para calcular la separación entre las muestras de
 
 * **Fórmula en 2 dimensiones** entre $(x_1, y_1)$ y $(x_2, y_2)$:
   $$d = \sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}$$
-  *(Ejemplo: Entre $P_1=(1,1)$ y $P_2=(5,4)$, la distancia es $\sqrt{(5-1)^2 + (4-1)^2} = 5$)*.
 
 * **Fórmula general ($n$-dimensional)** entre $P=(p_1, p_2, \dots, p_n)$ y $Q=(q_1, q_2, \dots, q_n)$:
   $$d_E(P, Q) = \sqrt{(p_1 - q_1)^2 + (p_2 - q_2)^2 + \dots + (p_n - q_n)^2} = \sqrt{\sum_{i=1}^{n} (p_i - q_i)^2}$$
