@@ -1670,3 +1670,209 @@ En lugar de reponderar observaciones, cada nuevo árbol se entrena para predecir
 
 
 <hr>
+
+
+
+
+
+
+
+
+
+
+# Machine Learning: Algoritmo KNN (K-Nearest Neighbors)
+
+## 📌 ¿Qué es el KNN?
+* **Definición:** KNN (*K-Nearest Neighbors* o K vecinos más cercanos) es un método de **clasificación supervisada** que estima la probabilidad *a posteriori* de que un elemento $x$ pertenezca a una clase $C_j$, basándose en la información proporcionada por el conjunto de datos seleccionado.
+* **Criterio de decisión:** La clasificación se calcula mediante un **voto de mayoría simple** de los vecinos más cercanos a cada punto. A un nuevo punto de consulta se le asigna la clase que tenga mayor número de representantes dentro de sus $K$ vecinos más próximos.
+
+---
+
+## ⚙️ ¿Cómo funciona?
+* **Métrica de distancia:** Por defecto, el criterio habitual para medir la proximidad es la **distancia Euclídea**.
+* **Implementación (Scikit-Learn):** Utiliza un aprendizaje basado en los $K$ vecinos más cercanos de cada punto de consulta, donde $K$ es un número entero definido por el usuario.
+* **Paridad de $K$:** Se recomienda utilizar **números impares** para evitar empates en la votación de clases.
+* **Lazy Learning Algorithm (Aprendizaje Perezoso):** El algoritmo no realiza una fase de entrenamiento tradicional; simplemente almacena el dataset en memoria. Todo el coste computacional ocurre en el momento de realizar la predicción.
+* **Ventajas y características:**
+  * Funciona muy bien con **datasets pequeños**.
+  * No requiere hacer suposiciones previas sobre la distribución de los datos.
+  * Es altamente recomendable **escalar las variables** antes de aplicarlo.
+
+---
+
+## 📏 Distancia Euclídea
+Es la métrica más utilizada para calcular la separación entre las muestras de prueba y los datos almacenados, siendo aplicable en espacios $n$-dimensionales.
+
+* **Fórmula en 2 dimensiones** entre $(x_1, y_1)$ y $(x_2, y_2)$:
+  $$d = \sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}$$
+  *(Ejemplo: Entre $P_1=(1,1)$ y $P_2=(5,4)$, la distancia es $\sqrt{(5-1)^2 + (4-1)^2} = 5$)*.
+
+* **Fórmula general ($n$-dimensional)** entre $P=(p_1, p_2, \dots, p_n)$ y $Q=(q_1, q_2, \dots, q_n)$:
+  $$d_E(P, Q) = \sqrt{(p_1 - q_1)^2 + (p_2 - q_2)^2 + \dots + (p_n - q_n)^2} = \sqrt{\sum_{i=1}^{n} (p_i - q_i)^2}$$
+
+---
+
+## 🎯 Selección del valor óptimo de $K$ y Overfitting
+
+### ¿Cómo elegir $K$?
+* No existe un método estadístico predefinido; la elección depende fundamentalmente de los datos.
+* Se aplica una **investigación iterativa**: se inicia con un valor aleatorio de $K$, se calculan resultados y se va ajustando.
+
+### Impacto de $K$ (Sesgo vs. Varianza)
+* **Valores muy bajos de $K$ (ej. $K=1$):** Producen **overfitting** (sobreajuste). El modelo memoriza los datos de entrenamiento (error cercano a 0 en *train*), generando límites de decisión muy sensibles, irregulares e inestables ante el ruido.
+* **Valores altos de $K$:** Suavizan los límites de decisión, reducen el efecto del ruido y ofrecen rangos de separación más consistentes.
+* **Curva del Codo (*Elbow Curve*):** Herramienta visual que compara la tasa de error (*Predictive Error*) en entrenamiento frente a prueba (*Test Data*) a medida que aumenta $K$, permitiendo identificar el punto óptimo donde el error de prueba es mínimo antes de que el modelo pierda capacidad de generalización.
+
+---
+
+## ⚖️ Escalado de Variables
+* Los algoritmos basados en distancias son extremadamente sensibles a la magnitud de las variables.
+* **El problema:** Si se comparan variables con escalas muy dispares (por ejemplo, *Edad* frente a *Ingresos*), la variable con números más grandes dominará por completo el cálculo de la distancia.
+  * *Ejemplo sin escalar:* $\sqrt{(100000 - 80000)^2 + (30 - 25)^2}$ -> La diferencia de ingresos ($20000^2$) anula prácticamente la diferencia de edad ($5^2$).
+* **Solución:** Llevar todas las variables a rangos similares aplicando técnicas de preprocesamiento como:
+  * **Estandarización** (*StandardScaler*).
+  * **Normalización Min-Max** (*MinMaxScaler*).
+
+---
+
+## 📊 Evaluación del Modelo
+Dado que variar $K$ altera directamente el rendimiento, se evalúa el desempeño mediante métricas de clasificación estándar:
+* **Precisión** (*Accuracy / Precision*)
+* **F1-Score**
+* **Matriz de confusión**
+* **AUC** (*Area Under the Curve*)
+
+> **⚠️ Limitación importante:** El algoritmo presenta problemas de rendimiento y altos tiempos de ejecución cuando se trabaja con **datasets muy grandes**.
+
+---
+
+## 📈 KNN Regressor (Regresión)
+Además de clasificar, KNN puede utilizarse para predecir valores numéricos continuos:
+1. Se calculan las distancias desde cada punto del dataset hasta el punto objetivo (*target*).
+2. Se seleccionan los $K$ vecinos más cercanos.
+3. El resultado (*output*) de la predicción será la **media aritmética** de los valores objetivo de esos $K$ vecinos.
+
+* **Ejemplo práctico ($K=5$):** Si los 5 vecinos más cercanos tienen pesos (*Weight*) de `77`, `59`, `72`, `60` y `58`, la predicción será:
+  $$\text{Predicción} = \frac{77 + 59 + 72 + 60 + 58}{5} = 65.2$$
+
+
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+# Implementación Práctica del Algoritmo KNN (K-Nearest Neighbors)
+
+## 📌 Concepto Teórico Base
+* **Definición:** El algoritmo **KNN** (*K-Nearest Neighbors*) consiste en buscar los **K puntos más cercanos** a un punto de consulta concreto para poder inferir su valor o categoría.
+* **Librería utilizada:** En Python, este modelo de clasificación supervisada se implementa mediante la clase `KNeighborsClassifier` del módulo `sklearn.neighbors` de **Scikit-Learn**.
+
+---
+
+## 📊 Caso Práctico: Predicción de Género según Peso y Altura
+
+### 1. Conjunto de Datos Inicial (*Dataset*)
+Se parte de un conjunto de datos de **5 personas** con dos variables predictoras (`Peso` y `Altura`) y una variable objetivo (`Genero`: `'h'` para hombre y `'m'` para mujer):
+
+| Índice | Peso (kg) | Altura (m) | Género |
+| :---: | :---: | :---: | :---: |
+| **0** | 50 | 1.48 | `m` |
+| **1** | 80 | 1.82 | `h` |
+| **2** | 90 | 1.85 | `h` |
+| **3** | 50 | 1.55 | `m` |
+| **4** | 60 | 1.60 | `m` |
+
+### 2. Visualización y Nuevo Punto de Consulta
+* Al representar los datos en un gráfico de dispersión (*scatter plot*), se observa cómo las clases (`Hombre` y `Mujer`) se agrupan en zonas diferenciadas del plano bidimensional.
+* **Planteamiento del problema:** Se introduce una sexta persona (`punto_nuevo`) de la cual se conoce su **Peso (70 kg)** y su **Altura (1.82 m)**, pero se desconoce su género. El objetivo del modelo es clasificarla basándose en sus vecinos más próximos.
+
+---
+
+## ⚙️ Entrenamiento y Predicción en Python
+
+### Implementación básica con K=3
+1. **Instanciación del modelo:** Se define el clasificador indicando el número de vecinos (`n_neighbors=3`).
+2. **Separación de variables:**
+   * `X`: Características o variables independientes (`Peso`, `Altura`).
+   * `y`: Etiqueta o variable objetivo (`Genero`).
+3. **Ajuste (`fit`) y Predicción (`predict`):** El algoritmo almacena los datos de entrenamiento y clasifica el nuevo punto.
+
+```python
+import pandas as pd
+from sklearn.neighbors import KNeighborsClassifier
+
+# 1. Creación del DataFrame
+data = {
+    'Peso':,
+    'Altura': [1.48, 1.82, 1.85, 1.55, 1.60],
+    'Genero': ['m', 'h', 'h', 'm', 'm']
+}
+df = pd.DataFrame(data)
+
+# 2. Definición de variables predictoras (X) y objetivo (y)
+X = df[['Peso', 'Altura']]
+y = df['Genero']
+
+# 3. Entrenamiento del modelo con K=3
+knn = KNeighborsClassifier(n_neighbors=3)
+knn.fit(X, y)
+
+# 4. Predicción para una nueva persona (Peso: 70, Altura: 1.82)
+punto_nuevo = pd.DataFrame({'Peso':, 'Altura': [1.82]})
+prediction = knn.predict(punto_nuevo)
+print(prediction)  # Resultado: ['h']
+```
+
+---
+
+## 🔄 Impacto del Hiperparámetro $K$ en la Predicción
+Al iterar sobre distintos valores de $K$ (desde $K=1$ hasta $K=5$, el total de muestras disponibles), se demuestra cómo cambia la clasificación del nuevo punto según el número de vecinos evaluados:
+
+| Valor de $K$ | Predicción (`Genero`) | Explicación del comportamiento |
+| :---: | :---: | :--- |
+| **$K = 1$** | `['h']` | Toma únicamente el vecino más cercano (80 kg, 1.82 m -> `'h'`). |
+| **$K = 2$** | `['h']` | Evalúa los 2 vecinos más próximos. |
+| **$K = 3$** | `['h']` | Mayoría simple entre los 3 vecinos más cercanos. |
+| **$K = 4$** | `['h']` | Evalúa los 4 vecinos más próximos. |
+| **$K = 5$** | **`['m']`** | **Cambio de clase:** Al abarcar todo el dataset (5 registros), gana la clase mayoritaria global (3 mujeres frente a 2 hombres). |
+
+> **💡 Conclusión clave:** Elegir un $K$ demasiado grande respecto al tamaño del dataset provoca que el modelo pierda sensibilidad local y termine prediciendo simplemente la clase con mayor frecuencia global.
+
+---
+
+## 🔍 Atributos Útiles del Modelo
+* `knn.classes_`: Devuelve un array con las categorías únicas detectadas por el clasificador durante el ajuste (en este caso: `array(['h', 'm'], dtype=object)`).
+
+---
+
+## 🔗 Referencias
+* [Documentación oficial de Scikit-Learn: Nearest Neighbors Classification](https://scikit-learn.org)
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
