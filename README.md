@@ -1875,3 +1875,418 @@ Al iterar sobre distintos valores de $K$ (desde $K=1$ hasta $K=5$, el total de m
 
 
 
+
+# Machine Learning: Support Vector Machines (SVM)
+
+## 1. Definición y Conceptos Fundamentales
+
+**Support Vector Machines (SVM)** es un algoritmo de aprendizaje supervisado capaz de resolver tanto problemas **lineales como no lineales**, aplicándose a tareas de **clasificación** y **regresión**. Es uno de los modelos más utilizados en Machine Learning debido a su alta versatilidad y precisión.
+
+> ⚠️ **Preprocesamiento importante:** Los algoritmos SVM son muy sensibles al escalado de las variables, por lo que **es fundamental estandarizar o normalizar los datos** antes del entrenamiento.
+
+### Elementos clave de un SVM
+* **Hiperplano:** Es un subespacio plano y afín (no tiene por qué pasar por el origen) de dimensión \(p - 1\) que divide el espacio de características en dos mitades.
+  * Todos los puntos que caen exactamente sobre el hiperplano cumplen la ecuación:
+    \[\beta_0 + \beta_1 X_1 + \beta_2 X_2 + \dots + \beta_p X_p = 0\]
+  * Dependiendo de a qué lado del hiperplano caiga una observación, el resultado de la ecuación será mayor que cero (\(> 0\)) o menor que cero (\(< 0\)), determinando así su clase.
+* **Margen de decisión:** Es la franja o distancia que separa las clases respecto al hiperplano de decisión (su ancho viene dado por \(\frac{2}{\Vert{}w\Vert{}}\)).
+* **Hiperplano óptimo:** Aunque en un problema separable existen infinitos hiperplanos posibles, el hiperplano óptimo es aquel que **maximiza la distancia mínima** entre las observaciones de cada clase y el propio hiperplano (es decir, el que consigue el mayor margen posible, resuelto mediante *optimización dual*).
+* **Vectores de soporte (*Support Vectors*):** Son las observaciones críticas situadas en los límites del margen que "sostienen" o definen el hiperplano óptimo. Si estos puntos cambian de posición, el hiperplano también cambiará; por el contrario, mover el resto de observaciones no tiene ningún impacto en el modelo.
+
+---
+
+## 2. Clasificadores de Margen Duro vs. Margen Blando
+
+### Hard Margin Classifier (Margen Duro)
+Utiliza un hiperplano óptimo estricto que no permite errores de clasificación. Presenta limitaciones importantes:
+* Solo funciona si los datos son **perfectamente separables de forma lineal**.
+* Es muy sensible al **overfitting** (sobreajuste).
+* Es extremadamente vulnerable a los **outliers** (valores atípicos), ya que un solo punto anómalo puede desplazar drásticamente el hiperplano o hacer imposible la separación.
+
+### Soft Margin Classifier (Margen Blando)
+Permite cierta flexibilidad para que el hiperplano no separe las clases de manera perfecta, tolerando que algunas observaciones caigan dentro del margen o incluso en el lado incorrecto.
+* En este enfoque, los **vectores de soporte** son tanto los puntos situados sobre el borde del margen como aquellos que lo violan.
+* **Control mediante el hiperparámetro `C`:**
+  * **Menor valor de `C`:** Mayor flexibilidad y tolerancia a errores. El margen es más ancho, el modelo es más robusto, sufre menos *overfitting* y generaliza mejor.
+  * **Mayor valor de `C`:** El modelo es más estricto y estrecha el margen todo lo necesario para minimizar errores en entrenamiento.
+
+---
+
+## 3. Clasificación No Lineal y Kernels (*Nonlinear SVC*)
+
+En la práctica, la mayoría de los problemas reales no son linealmente separables. Una primera alternativa sería añadir nuevas características polinómicas (*feature expansion*), pero esto aumenta excesivamente la complejidad computacional, vuelve lento el entrenamiento y favorece el *overfitting*.
+
+### ¿Qué es un Kernel?
+Un **Kernel** es una función matemática que calcula la similitud entre puntos directamente en el espacio original (por ejemplo, 2D), devolviendo un resultado matemáticamente idéntico al que se obtendría proyectando los datos a un espacio de dimensiones superiores (3D o más) para separarlos linealmente.
+* *Analogía:* Simula un espacio de mayor dimensión sin obligar al ordenador a transformar físicamente los datos (tener los beneficios de vivir en un palacio 3D pagando el alquiler de un piso 2D).
+
+### Tipos principales de Kernels
+1. **Kernel Lineal (`kernel='linear'`):** Asume que los datos pueden separarse mediante una línea recta o hiperplano plano en su espacio original.
+2. **Kernel Polinómico (`kernel='poly'`):** Eleva las características a distintas potencias (al cuadrado, al cubo, etc.), calculando relaciones como si los datos estuvieran en un espacio de curvas y parábolas.
+3. **Kernel RBF o Gaussiano (`kernel='rbf'`):** Proyecta conceptualmente los datos a un espacio de **infinitas dimensiones**, permitiendo fronteras de decisión altamente flexibles y complejas.
+
+---
+
+## 4. Support Vector Regression (SVR)
+
+El algoritmo SVM también puede utilizarse para problemas de **regresión**. A diferencia de la clasificación (donde se busca mantener los puntos fuera del margen), en **SVR** el objetivo es el inverso: **ajustar el margen ("calle") para que abarque la mayor cantidad posible de muestras** alrededor de la línea de predicción.
+
+* **Hiperparámetro \(\epsilon\) (*Epsilon*):** Controla el ancho de la calle de tolerancia alrededor de la línea de regresión. Un valor de \(\epsilon\) demasiado bajo reduce la tolerancia y provoca que el modelo generalice peor.
+* Al igual que en clasificación, admite el uso de **kernels** para modelar relaciones no lineales.
+
+---
+
+## 5. Hiperparámetros Principales en Scikit-Learn
+
+### Parámetros de `SVC` (Clasificación)
+```python
+from sklearn.svm import SVC
+
+modelo_svm = SVC(
+    kernel="rbf",
+    C=1.0,
+    gamma="scale",
+    probability=True,
+    class_weight=None,
+    random_state=42
+)
+```
+* **`kernel`:** Define la función matemática empleada para medir la similitud entre los puntos (`'linear'`, `'poly'`, `'rbf'`, etc.).
+* **`C`:** Controla la penalización por errores de clasificación. Un `C` alto hace al modelo muy estricto y estrecha el margen.
+* **`gamma`:** Define el alcance de la influencia de un único vector de soporte. Determina si el modelo se fija únicamente en los puntos más cercanos (valores altos, fronteras más ajustadas) o si tiene una visión más global (valores bajos).
+* **`probability`:** Si se establece en `True`, aplica internamente la *Calibración de Platt* para habilitar el método `.predict_proba()` y obtener probabilidades de pertenencia a cada clase.
+* **`class_weight`:** Permite ajustar los pesos (por ejemplo, `'balanced'`) para penalizar más los errores cometidos sobre la clase minoritaria en datasets desbalanceados.
+
+### Parámetros de `SVR` (Regresión)
+```python
+from sklearn.svm import SVR
+
+model_svr = SVR(
+    kernel='rbf',
+    C=10.0,
+    epsilon=0.1,
+    gamma='scale'
+)
+```
+* **`epsilon`:** Define el ancho de la "calle" o margen de tolerancia alrededor de la línea de predicción dentro del cual no se penalizan los errores.
+* **`C`:** Controla cuánto se penaliza a los puntos que se salen fuera de la calle definida por `epsilon`.
+* **`kernel` y `gamma`:** Funcionan de manera análoga al clasificador para controlar la no linealidad y el radio de influencia de los puntos.
+
+---
+
+## 6. Ventajas y Desventajas de SVM
+
+| ✅ Ventajas | ❌ Desventajas |
+| :--- | :--- |
+| **Efectivo en alta dimensionalidad:** Funciona muy bien con muchas *features*. | **Sensible a la proporción muestras/variables:** Rendimiento deficiente si el número de *features* supera al número de muestras ($p > n$). |
+| **Eficaz computacionalmente:** Solo depende de los vectores de soporte para definir la frontera. | **Coste de ajuste de hiperparámetros:** Requiere probar muchas combinaciones de kernels, `C`, `gamma` y `epsilon` para hallar el modelo óptimo. |
+| **Versatilidad de Kernels:** Se adapta a múltiples geometrías de datos mediante distintos kernels. | **Modelo de caja negra:** Difícil de interpretar en comparación con árboles de decisión o regresiones lineales. |
+| **Dualidad de uso:** Aplicable tanto a clasificación (`SVC`) como a regresión (`SVR`). | |
+| **Robusto frente al *overfitting*:** Especialmente al regularizar adecuadamente con margen blando (`C`). | |
+| **Robusto frente a *outliers*:** En configuraciones de margen blando, los valores atípicos lejanos no alteran el hiperplano. | |
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+
+# Support Vector Machines (SVM): Fundamentos, Visualización y Regresión
+
+Funcionamiento interno y geométrico de las **Máquinas de Vectores de Soporte (SVM)** utilizando **Scikit-Learn**. A través de conjuntos de datos sintéticos y del dataset *Iris*, se exploran los conceptos fundamentales de clasificación lineal, sensibilidad al escalado y valores atípicos (*outliers*), regularización de márgenes, clasificación no lineal mediante el truco del Kernel y regresión con vectores de soporte (**SVR**).
+
+---
+
+## 1. Clasificación de Margen Amplio (*Large Margin Classification*)
+
+Utilizando el dataset *Iris* (filtrando las clases linealmente separables *Iris setosa* e *Iris versicolor* con las variables `petal length` y `petal width`), se ilustra la diferencia entre clasificadores lineales comunes y un **SVM lineal**:
+
+* **Fronteras de decisión arbitrarias:** Otros modelos lineales pueden separar perfectamente las clases, pero sus fronteras pasan demasiado cerca de las instancias, por lo que generalizarán mal ante nuevos datos.
+* **Maximización del margen:** Un clasificador SVM busca trazar la frontera de decisión que no solo separe las clases, sino que **se mantenga lo más alejada posible de las instancias de entrenamiento más cercanas** (creando la "calle" más ancha posible).
+* **Vectores de soporte (*Support Vectors*):** La frontera de decisión queda completamente determinada por las instancias situadas en los bordes de la calle (`svm_clf.support_vectors_`). Añadir más instancias fuera del margen no afecta en absoluto a la frontera.
+
+```python
+from sklearn.svm import SVC
+
+svm_clf = SVC(kernel='linear', C=1000000)
+svm_clf.fit(X, y)
+```
+
+---
+
+## 2. Sensibilidad a la Escala de las Variables (*Feature Scaling*)
+
+Los algoritmos SVM son **extremadamente sensibles a la escala de las características** porque buscan maximizar el ancho geométrico del margen:
+
+* **Sin escalar (`Unscaled`):** Si una variable tiene un rango mucho mayor que otra (por ejemplo, \(x_1 \in [0, 90]\) frente a \(x_0 \in [0, 6]\)), el margen quedará casi horizontal y será muy estrecho.
+* **Con escalado (`StandardScaler`):** Al estandarizar las variables para que tengan media 0 y varianza 1, el margen de decisión se vuelve mucho más amplio, equilibrado y con mejor capacidad de generalización.
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import LinearSVC
+
+svm_clf = Pipeline([
+    ("scaler", StandardScaler()),
+    ("linear_svc", LinearSVC(C=1, loss="hinge", random_state=42))
+])
+```
+
+---
+
+## 3. Sensibilidad a *Outliers* y Margen Blando (*Soft Margin Classification*)
+
+Si imponemos estrictamente que todas las instancias queden fuera de la calle (*Hard Margin Classification*), surgen dos problemas graves:
+1. Solo funciona si los datos son **perfectamente separables de forma lineal**.
+2. Es **muy sensible a los valores atípicos (*outliers*)**: un solo *outlier* puede hacer que sea imposible encontrar una solución lineal (`Impossible!`) o inclinar drásticamente la frontera de decisión, reduciendo el margen y empeorando la generalización.
+
+### Margen Amplio vs. Violaciones del Margen (Hiperparámetro `C`)
+Para evitar estos problemas se utiliza un modelo más flexible (**Soft Margin Classification**), que busca un equilibrio entre mantener la calle lo más ancha posible y limitar las violaciones del margen (instancias dentro de la calle o en el lado equivocado). Este equilibrio se controla mediante el hiperparámetro **`C`**:
+
+| Valor de `C` | Comportamiento del Modelo | Efecto en el Margen y Regularización |
+| :--- | :--- | :--- |
+| **`C` bajo** (ej. `C=1`) | Mayor tolerancia a violaciones del margen. | **Calle más ancha.** Más vectores de soporte, mayor regularización y menor riesgo de *overfitting*. |
+| **`C` alto** (ej. `C=100`) | Penaliza fuertemente cualquier violación del margen. | **Calle más estrecha.** Menos vectores de soporte y frontera más ajustada a los datos de entrenamiento. |
+
+> **Nota técnica:** Si un modelo SVM presenta *overfitting*, se puede regularizar **reduciendo el valor de `C`**.
+
+---
+
+## 4. Clasificación No Lineal (*Nonlinear SVM Classification*)
+
+Muchos conjuntos de datos (como el dataset sintético en forma de dos medias lunas, `make_moons`) no son linealmente separables en su espacio original.
+
+### A. Expansión Polinómica de Características (`PolynomialFeatures`)
+Una técnica consiste en añadir características polinómicas (por ejemplo, x₂ = x₁² o polinomios de grado d=3) para proyectar los datos a una dimensión superior donde sí sean separables mediante un hiperplano lineal:
+
+```python
+from sklearn.preprocessing import PolynomialFeatures
+
+polynomial_svm_clf = Pipeline([
+    ("poly_features", PolynomialFeatures(degree=3)),
+    ("scaler", StandardScaler()),
+    ("svm_clf", LinearSVC(C=100, loss="hinge", max_iter=10000, random_state=42))
+])
+```
+* *Limitación:* Con grados polinómicos bajos no puede manejar datasets muy complejos, y con grados altos genera una explosión combinatoria de características que vuelve muy lento al modelo.
+
+### B. El Truco del Kernel (*Polynomial Kernel*)
+El **truco del Kernel** permite obtener exactamente el mismo resultado que si se hubieran añadido múltiples características polinómicas, **sin llegar a añadirlas ni calcularlas físicamente**, evitando la explosión combinatoria:
+
+```python
+poly_kernel_svm_clf = Pipeline([
+    ("scaler", StandardScaler()),
+    ("svm_clf", SVC(kernel="poly", degree=3, coef0=1, C=5))
+])
+```
+
+#### Hiperparámetros clave del Kernel Polinómico:
+* **`degree` (d):** Grado del polinomio (a mayor grado, fronteras más complejas y mayor riesgo de *overfitting*).
+* **`coef0` (r):** Controla cuánto influyen en el modelo los polinomios de grado alto frente a los de grado bajo (por ejemplo, comparar `degree=3, coef0=1` frente a `degree=10, coef0=100`).
+* **`C`:** Controla la regularización y suavidad de la frontera curva.
+
+---
+
+## 5. Regresión con Máquinas de Vectores de Soporte (*SVM Regression - SVR*)
+
+El algoritmo SVM también puede adaptarse para resolver tareas de **regresión lineal y no lineal**. En lugar de intentar ajustar la calle más ancha posible *entre* dos clases limitando las violaciones, **SVR invierte el objetivo**: intenta **encajar tantas instancias como sea posible *dentro* de la calle** mientras limita las violaciones del margen (instancias fuera de la calle).
+
+### A. SVR Lineal (`LinearSVR`) y el Hiperparámetro ε (*Epsilon*)
+El ancho de la calle de tolerancia se controla mediante el hiperparámetro **`epsilon` (ε)**:
+
+```python
+from sklearn.svm import LinearSVR
+
+svm_reg = LinearSVR(epsilon=1.5, random_state=42)
+svm_reg.fit(X, y)
+```
+
+* **`epsilon` alto (ej. ε = 1.5):** Crea una calle ancha alrededor de la recta de predicción ŷ. Añadir más puntos de entrenamiento dentro del margen no afecta a las predicciones del modelo (el modelo es *ε-insensible*).
+* **`epsilon` bajo (ej. ε = 0.5):** Estrecha la calle de tolerancia, haciendo que más puntos queden fuera del margen y actúen como vectores de soporte.
+
+### B. SVR No Lineal con Kernels (`SVR`)
+Para tareas de regresión no lineal (por ejemplo, datos con tendencia cuadrática y = 0.2 + 0.1x + 0.5x² + ruido), se utiliza la clase `SVR` con un **kernel polinómico**:
+
+```python
+from sklearn.svm import SVR
+
+svm_poly_reg = SVR(kernel="poly", degree=2, C=100, epsilon=0.1, gamma="scale")
+svm_poly_reg.fit(X, y)
+```
+
+* **`C` alto (ej. `C=100`):** Poca regularización; la curva cuadrática se ajusta estrechamente a los datos.
+* **`C` bajo (ej. `C=0.01`):** Mucha regularización; la curva se aplana considerablemente hacia una tendencia mucho más rígida.
+
+---
+
+## Librerías y Herramientas Utilizadas
+
+* **Python 3**
+* **Cálculo Numérico:** `NumPy`
+* **Visualización:** `Matplotlib` (`contourf`, `scatter`, `plot`, `annotate`)
+* **Machine Learning (`Scikit-Learn`):** `SVC`, `LinearSVC`, `SVR`, `LinearSVR`, `Pipeline`, `StandardScaler`, `PolynomialFeatures`, `datasets` (`load_iris`, `make_moons`)
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+# Support Vector Machines (SVM) para Clasificación Médica
+
+Implementación de un flujo completo de **Data Science y Machine Learning** utilizando **Support Vector Classifier (SVC)** para la clasificación binaria de tumores (**Malignos vs. Benignos**) a partir del dataset *Wisconsin Breast Cancer*.
+
+Comprensión de la aplicación práctica de **SVM**, la importancia crítica del escalado de características, el funcionamiento de los **vectores de soporte** y la optimización de hiperparámetros mediante validación cruzada (`GridSearchCV`).
+
+---
+
+## 1. Descripción del Dataset y Análisis Exploratorio (EDA)
+
+Se utiliza el conjunto de datos clásico *Wisconsin Breast Cancer* (`load_breast_cancer` de Scikit-Learn), el cual contiene **569 registros** y **30 variables predictoras numéricas** (`float64`) sin valores nulos, además de la variable objetivo (`target`):
+* **Clase `0` (*Malignant*):** 212 muestras.
+* **Clase `1` (*Benign*):** 357 muestras.
+
+### Análisis Visual y Colinealidad
+Durante la exploración inicial se analiza un subconjunto de variables médicas clave (`mean radius`, `mean texture`, `mean perimeter`, `mean area`, `mean smoothness` y `target`) mediante:
+* **Matriz de Correlación (`heatmap`):** Permite detectar la alta colinealidad entre variables geométricas (radio, perímetro y área) y su relación con el diagnóstico.
+* **Gráficos de Pares (`pairplot`):** Visualiza la separabilidad lineal y no lineal entre tumores malignos y benignos a través de distintas combinaciones de características.
+
+---
+
+## 2. Preparación de Datos y Regla de Oro del Escalado
+
+> **Regla de Oro en SVM:** Dado que el algoritmo calcula distancias euclidianas en el espacio de características para trazar el hiperplano óptimo y maximizar el margen de separación, **todas las variables deben encontrarse en la misma escala**. 
+
+Si se entrenara el modelo con variables en escalas muy dispares —por ejemplo, `mean area` (valores en el orden de los miles) junto a `mean smoothness` (valores decimales pequeños)—, las variables con mayor magnitud dominarían el cálculo de distancias y sesgarían por completo la frontera de decisión.
+
+### Flujo de Preprocesamiento
+1. **División de datos (`train_test_split`):** 70% para entrenamiento (`X_train`, `y_train`) y 30% para evaluación (`X_test`, `y_test`) con `random_state=42`.
+2. **Estandarización (`StandardScaler`):** Se ajusta únicamente sobre el conjunto de entrenamiento (`fit_transform`) y se aplica al conjunto de prueba (`transform`) para evitar fuga de datos (*data leakage*), logrando una distribución centrada en media ≈ 0.00 y desviación estándar = 1.00.
+
+```python
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+```
+
+---
+
+## 3. Modelo Base (`SVC` con Kernel RBF) y Vectores de Soporte
+
+Se entrena un primer modelo base utilizando un **kernel Gaussiano (`rbf`)** con regularización estándar (`C=1.0`) y `gamma='scale'`:
+
+```python
+modelo_base = SVC(kernel='rbf', C=1.0, gamma='scale', random_state=42)
+modelo_base.fit(X_train_scaled, y_train)
+```
+
+* **Precisión (*Accuracy*) en Entrenamiento:** `98.74%` (`0.9874`)
+* **Precisión (*Accuracy*) en Test:** `97.66%` (`0.9766`)
+
+### Inspección de los Vectores de Soporte
+A diferencia de otros algoritmos que utilizan todo el dataset para definir sus parámetros, SVM construye su frontera de decisión apoyándose únicamente en los puntos más cercanos o difíciles de clasificar (**Vectores de Soporte**):
+* **Total de vectores de soporte seleccionados:** `97` muestras (de 398 disponibles en entrenamiento).
+* **Distribución por clase:** `49` vectores de la Clase 0 (*Malignant*) y `48` vectores de la Clase 1 (*Benign*).
+* **Coordenadas (`support_vectors_`):** Es posible extraer directamente las coordenadas estandarizadas de cada vector crítico que sostiene el margen.
+
+---
+
+## 4. Optimización de Hiperparámetros (`GridSearchCV`)
+
+Para encontrar la configuración óptima de forma sistemática, se emplea una búsqueda en rejilla con **validación cruzada de 5 pliegues (`cv=5`)** evaluando la métrica `accuracy` sobre las siguientes combinaciones:
+
+* **`C` (`[0.1, 1, 10, 100]`):** Controla la penalización por errores de clasificación (regularización). Valores bajos favorecen márgenes más anchos y mejor generalización; valores altos hacen al modelo más estricto.
+* **`gamma` (`['scale', 'auto', 0.01, 0.001]`):** Define el radio de influencia de cada vector de soporte sobre la frontera de decisión.
+* **`kernel` (`['linear', 'rbf']`):** Evalúa si los datos se separan mejor mediante un hiperplano lineal directo o mediante una proyección no lineal de infinitas dimensiones.
+
+```python
+param_grid = {
+    'C': [0.1, 1, 10, 100],
+    'gamma': ['scale', 'auto', 0.01, 0.001],
+    'kernel': ['linear', 'rbf']
+}
+
+grid_search = GridSearchCV(
+    estimator=SVC(random_state=42),
+    param_grid=param_grid,
+    cv=5,
+    scoring='accuracy',
+    n_jobs=-1
+)
+grid_search.fit(X_train_scaled, y_train)
+```
+
+### Resultados de la Búsqueda
+* **Mejor combinación de hiperparámetros:** `{'C': 0.1, 'gamma': 'scale', 'kernel': 'linear'}`
+* **Mejor Score en Validación Cruzada:** `97.48%`
+
+> **Conclusión técnica:** Tras estandarizar las 30 características, el dataset resulta altamente separable de manera lineal, por lo que un **kernel lineal con regularización suave (`C=0.1`)** ofrece un equilibrio óptimo entre simplicidad y capacidad de generalización.
+
+---
+
+## 5. Evaluación Final del Modelo Optimizado
+
+Al evaluar el mejor estimador (`grid_search.best_estimator_`) sobre el conjunto de test independiente (**171 muestras**), el modelo alcanza un **98% de exactitud global (*Accuracy*)**:
+
+| Clase | Precision | Recall | F1-Score | Support |
+| :--- | :---: | :---: | :---: | :---: |
+| **Malignant (0)** | `0.98` | `0.97` | `0.98` | 63 |
+| **Benign (1)** | `0.98` | `0.99` | `0.99` | 108 |
+| **Accuracy Global** | | | **`0.98`** | **171** |
+| **Macro Avg** | `0.98` | `0.98` | `0.98` | 171 |
+| **Weighted Avg** | `0.98` | `0.98` | `0.98` | 171 |
+
+### Análisis de la Matriz de Confusión
+En contextos de diagnóstico médico, minimizar los **Falsos Negativos** (tumores malignos clasificados erróneamente como benignos) es crítico:
+* **Verdaderos Negativos (Malignos correctamente detectados):** 61 de 63 (`Recall = 97%`).
+* **Verdaderos Positivos (Benignos correctamente detectados):** 107 de 108 (`Recall = 99%`).
+* **Errores totales:** Únicamente 3 clasificaciones incorrectas en todo el conjunto de prueba (2 falsos negativos y 1 falso positivo).
+
+---
+
+## Tecnologías y Librerías Utilizadas
+
+* **Python 3**
+* **Manipulación y Análisis de Datos:** `NumPy`, `Pandas`
+* **Visualización:** `Matplotlib`, `Seaborn`, `Plotly Express`
+* **Machine Learning:** `Scikit-Learn` (`SVC`, `StandardScaler`, `train_test_split`, `GridSearchCV`, `classification_report`, `confusion_matrix`)
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+
+
