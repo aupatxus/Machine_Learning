@@ -2289,4 +2289,193 @@ En contextos de diagnóstico médico, minimizar los **Falsos Negativos** (tumore
 
 
 
+# GridSearch, Pipelines y RandomizedSearch en Machine Learning
+
+**Optimización de hiperparámetros** y la **automatización de flujos de trabajo** en Machine Learning utilizando **Scikit-Learn** (`Pipeline`, `GridSearchCV` y `RandomizedSearchCV`) sobre el dataset *Iris*.
+
+---
+
+## 1. Conceptos Fundamentales
+
+* **GridSearch (`GridSearchCV`):** Es una herramienta de optimización exhaustiva que se utiliza para ajustar los hiperparámetros de un modelo. Se define una cuadrícula (*grid*) con los valores candidatos y el algoritmo evalúa todas las combinaciones posibles mediante validación cruzada (*Cross-Validation*) para seleccionar la configuración que maximiza la métrica de evaluación.
+* **Pipelines (`Pipeline`):** Permiten encadenar múltiples pasos de preprocesamiento (imputación de nulos, escalado, selección de características) y el estimador final dentro de un único objeto. Esto evita la fuga de datos (*data leakage*) durante la validación cruzada y facilita el despliegue en producción.
+
+---
+
+## 2. Enfoques de Implementación con `GridSearchCV`
+
+En el flujo de trabajo de Data Science existen tres niveles principales para estructurar la búsqueda de hiperparámetros:
+
+### Método 1: Búsqueda sobre un Único Algoritmo
+Consiste en iterar un solo modelo sobre un diccionario de hiperparámetros mediante validación cruzada (`cv=10`), dividiendo internamente los datos en entrenamiento y validación para recoger los errores y obtener la mejor combinación:
+
+```python
+from sklearn import svm, datasets
+from sklearn.model_selection import GridSearchCV
+
+iris = datasets.load_iris()
+
+parameters = {
+    'kernel': ['linear', 'rbf', 'sigmoid', 'poly'],
+    'C': [0.001, 0.1, 0.5, 1, 5, 10, 100],
+    'degree':,
+    'gamma': ['scale', 'auto']
+}
+
+svc = svm.SVC()
+clf = GridSearchCV(
+    estimator=svc,
+    param_grid=parameters,
+    n_jobs=-1,
+    cv=10,
+    scoring="accuracy",
+    verbose=3
+)
+clf.fit(iris.data, iris.target)
+```
+
+* **Resultados clave:** Se evalúan **392 candidatos** en 10 pliegues (**3.920 entrenamientos** en total).
+* **Atributos principales tras el ajuste:**
+  * `clf.best_params_`: Devuelve la mejor combinación (`{'C': 0.1, 'degree': 2, 'gamma': 'auto', 'kernel': 'poly'}`).
+  * `clf.best_score_`: Devuelve la puntuación media obtenida en validación cruzada (`0.9867`).
+  * `clf.best_estimator_`: Devuelve el modelo ya instanciado con los mejores parámetros, listo para validarse adicionalmente con `cross_val_score`.
+
+---
+
+### Método 2: Un Único `GridSearchCV` con Múltiples Modelos y Preprocesadores
+Un enfoque más avanzado (*senior*) consiste en definir un `Pipeline` base e introducir una **lista de diccionarios** (`search_space`) en `param_grid`. De este modo, un único `GridSearchCV` evalúa simultáneamente distintos algoritmos, sus respectivos hiperparámetros y diferentes técnicas de escalado.
+
+> **Sintaxis clave en Pipelines:** Para referenciar los hiperparámetros de un paso específico dentro de un `Pipeline`, se utiliza el nombre del paso seguido de doble guion bajo (`__`), por ejemplo: `'classifier__C'` o `'scaler'`.
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler, MinMaxScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
+from sklearn import svm
+
+pipe = Pipeline(steps=[
+    ("scaler", StandardScaler()),
+    ("classifier", LogisticRegression())
+])
+
+logistic_params = {
+    'classifier': [LogisticRegression(max_iter=1000, solver='liblinear'), LogisticRegression(max_iter=10, solver='liblinear')],
+    'classifier__penalty': ['l1', 'l2']
+}
+
+random_forest_params = {
+    'scaler': [StandardScaler(), MinMaxScaler(), None],
+    'classifier': [RandomForestClassifier()],
+    'classifier__max_depth': [2, 3]
+}
+
+svm_param = {
+    'classifier': [svm.SVC()],
+    'classifier__C': [0.001, 0.1, 0.5, 1, 5, 10, 100]
+}
+
+search_space = [logistic_params, random_forest_params, svm_param]
+
+clf = GridSearchCV(estimator=pipe, param_grid=search_space, cv=5, verbose=2, n_jobs=-1)
+clf.fit(X_train, y_train)
+```
+* **Resultado:** El mejor estimador encontrado es un `Pipeline` compuesto por `MinMaxScaler()` y `RandomForestClassifier(max_depth=2)`, logrando un `0.9667` de precisión tanto en validación cruzada como en el conjunto de test (`clf.best_estimator_.score(X_test, y_test)`).
+
+---
+
+### Método 3: Pipelines Independientes y Comparativa de Modelos
+Otra estrategia muy limpia y modular consiste en construir **tuberías (*pipelines*) específicas y adaptadas** a las necesidades de cada familia de algoritmos (por ejemplo, imputación y escalado para Regresión Logística, selección de *k* mejores variables con `SelectKBest` para SVM, y datos sin escalar para Random Forest), ejecutando un `GridSearchCV` independiente para cada uno:
+
+```python
+from sklearn.impute import SimpleImputer
+from sklearn.feature_selection import SelectKBest
+
+# 1. Pipeline Regresión Logística
+reg_log = Pipeline(steps=[
+    ("imputer", SimpleImputer()),
+    ("scaler", StandardScaler()),
+    ("reglog", LogisticRegression())
+])
+
+# 2. Modelo Random Forest (sin necesidad de escalado)
+rand_forest = RandomForestClassifier()
+
+# 3. Pipeline Support Vector Machine con Selección de Variables
+svm_pipe = Pipeline(steps=[
+    ("scaler", StandardScaler()),
+    ("selectkbest", SelectKBest()),
+    ("svm", SVC())
+])
+```
+
+#### Comparativa de Resultados y Selección Final
+Tras entrenar todos los `GridSearchCV` (`cv=10`), se comparan los `best_score_` en validación cruzada y se evalúan sobre el conjunto de prueba (`X_test`, `y_test`):
+
+| Modelo / Grid | Best Score (CV=10) | Accuracy en Test | Pipeline / Configuración Ganadora |
+| :--- | :---: | :---: | :--- |
+| **`gs_svm`** | `0.9667` | `0.9667` | `StandardScaler` -> `SelectKBest(k=4)` -> `SVC(C=5, kernel='linear')` |
+| **`gs_reg_log`** | `0.9583` | **`1.0000`** | `SimpleImputer(mean)` -> `StandardScaler` -> `LogisticRegression(C=7.74)` |
+| **`gs_rand_forest`** | `0.9333` | **`1.0000`** | `RandomForestClassifier(max_features=3, n_estimators=1000)` |
+
+> **Buenas prácticas de cierre de ciclo:**
+> 1. **Persistencia del modelo (`pickle`):** Una vez seleccionado el mejor pipeline (`best_model`), se serializa en disco (`pickle.dump`) para poder cargarlo posteriormente (`pickle.load`) y realizar predicciones sobre datos nuevos sin necesidad de reentrenar.
+> 2. **Reentrenamiento final:** Tras seleccionar el modelo óptimo gracias a los datos de validación, el paso final antes de producción consiste en **reentrenar ese modelo con el 100% de los datos disponibles**.
+
+---
+
+## 3. Optimización Aleatoria: `RandomizedSearchCV`
+
+### El Problema de `GridSearchCV`
+Cuando el espacio dimensional de los hiperparámetros es muy grande o contiene distribuciones continuas (como `np.logspace(-2, 4, 100)`), evaluar todas las combinaciones posibles con `GridSearchCV` resulta **computacionalmente muy costoso**.
+
+### Ventajas de `RandomizedSearchCV`
+* **Muestreo aleatorio:** En lugar de probar toda la cuadrícula, selecciona un número fijo de combinaciones aleatorias controlado por el parámetro **`n_iter`** (por ejemplo, `n_iter=50`).
+* **Mayor eficiencia:** Según la literatura científica (*Bergstra & Bengio, 2012*), la búsqueda aleatoria suele ser más eficiente que la búsqueda en rejilla porque explora un mayor rango de valores en los hiperparámetros que realmente impactan en el rendimiento del modelo, en una fracción del tiempo.
+
+```python
+from sklearn.model_selection import RandomizedSearchCV
+import numpy as np
+
+reg_log_param = {
+    "imputer__strategy": ['mean', 'median', 'most_frequent'],
+    "reglog__penalty": ["l2", None],
+    "reglog__C": np.logspace(-2, 4, 100)
+}
+
+search = RandomizedSearchCV(
+    estimator=reg_log,
+    param_distributions=reg_log_param,
+    n_iter=50,
+    scoring='accuracy',
+    n_jobs=-1,
+    cv=10
+)
+result = search.fit(X_train, y_train)
+```
+
+---
+
+## Resumen Comparativo: `GridSearchCV` vs. `RandomizedSearchCV`
+
+| Característica | `GridSearchCV` | `RandomizedSearchCV` |
+| :--- | :--- | :--- |
+| **Estrategia de búsqueda** | Exhaustiva (prueba **todas** las combinaciones definidas). | Aleatoria (prueba un subconjunto fijo definido por `n_iter`). |
+| **Coste computacional** | Muy alto si hay muchos hiperparámetros o valores. | Controlable y mucho más rápido. |
+| **Espacios continuos** | Requiere discretizar los valores previamente. | Admite distribuciones continuas o listas muy densas (`logspace`). |
+| **Cuándo utilizarlo** | Espacios de búsqueda pequeños y acotados. | Espacios de búsqueda grandes o fases iniciales de exploración. |
+
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
 
