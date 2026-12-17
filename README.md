@@ -2479,3 +2479,249 @@ result = search.fit(X_train, y_train)
 
 
 
+
+
+
+
+
+
+
+# Machine Learning: Aprendizaje No Supervisado
+
+## 1. Definición y Conceptos Fundamentales
+
+El **Aprendizaje no supervisado** es un método de Machine Learning en el que un modelo se ajusta directamente a las observaciones. A diferencia del aprendizaje supervisado, **no existe un conocimiento *a priori* ni datos etiquetados**.
+
+### ¿Por qué es necesario? (Ejemplo práctico)
+* **Escenario:** Tienes un banco de imágenes de piezas de una línea de producción y quieres detectar cuáles están defectuosas.
+* **El problema:** Al no tener las imágenes etiquetadas (defectuosa vs. correcta), es imposible entrenar un clasificador binario supervisado tradicional. Etiquetar manualmente mediante expertos resulta costoso en tiempo y dinero, y requiere repetir el proceso cada vez que cambian los productos.
+* **La solución:** Utilizar algoritmos de aprendizaje no supervisado para encontrar patrones por sí mismos.
+
+### Supervisado vs. No Supervisado
+El ecosistema de Machine Learning se divide principalmente en dos ramas según el tipo de datos:
+* **Aprendizaje Supervisado:** Cuenta con etiquetas y se divide en **Clasificación** y **Regresión**.
+* **Aprendizaje No Supervisado:** No cuenta con etiquetas y se divide principalmente en **Análisis Clúster (Clustering)** y **Reducción de Dimensionalidad (Feature Reduction)**.
+
+---
+
+## 2. Reducción de Dimensionalidad (*Feature Reduction*)
+
+### La Maldición de la Dimensionalidad (*Curse of Dimensionality*)
+Este fenómeno establece que el número de muestras necesarias para estimar una función arbitraria con un nivel de precisión determinado crece exponencialmente a medida que aumenta el número de variables, dimensiones o *inputs*.
+
+* **Pocas dimensiones:** Los datos tienden a estar muy cerca y pueden parecer muy similares entre sí, dificultando su diferenciación.
+* **Muchas dimensiones:** Al añadir características, los datos se dispersan y aumenta la distancia entre puntos, lo que facilita separarlos o clasificarlos. Sin embargo, las nuevas observaciones también quedarán muy lejos de los datos originales de entrenamiento, provocando **sobreajuste (*overfitting*)** y predicciones menos fiables.
+* **Soluciones:** Aumentar el tamaño del conjunto de entrenamiento (*train*) o **reducir la dimensionalidad**.
+
+### Aumentar vs. Reducir la Dimensionalidad
+* **Aumentar dimensiones (ej. *Kernel* en SVM):** Permite proyectar datos no linealmente separables a un espacio de mayor dimensión para trazar una superficie de decisión clara.
+* **Reducir dimensiones:** Permite simplificar espacios complejos (como pasar de 4D o 3D a 2D) conservando la información relevante y evitando el *overfitting*.
+
+### Aplicaciones de la Reducción de Dimensionalidad
+1. Mejora del rendimiento computacional.
+2. Detección de variables (*features*) discriminantes.
+3. Eliminación de variables irrelevantes o redundantes.
+4. Compresión de información (por ejemplo, en imágenes).
+5. Visualización de datos complejos en 2D o 3D (mediante técnicas como PCA).
+
+### Algoritmos y Enfoques Principales
+
+| Enfoque | Categoría | Ejemplos y Herramientas (`scikit-learn`) |
+| :--- | :--- | :--- |
+| **Supervisado** | *Wrapper* | `sklearn.feature_selection.RFE` |
+| **Supervisado** | *Filter* | Correlación, `feature_importances_` |
+| **Supervisado** | *Intrinsic* | `sklearn.feature_selection.SelectFromModel` |
+| **No Supervisado** | Selección por varianza | `sklearn.feature_selection.VarianceThreshold` |
+| **No Supervisado** | Extracción / Reducción | **PCA** (*Principal Component Analysis*) |
+
+---
+
+## 3. Clustering (Agrupamiento)
+
+### Definición
+Las técnicas de **clustering** buscan agrupar datos **sin etiquetar** en diferentes grupos (o *clústeres*) de manera automática. Los algoritmos analizan patrones y similitudes internas para dividir las observaciones en $k$ grupos (siendo $k$ un parámetro definido previamente en muchos algoritmos).
+
+### Clasificación vs. Clustering
+* **Clasificación (Supervisado):** Se parte de datos ya etiquetados (ej. especies *Iris setosa*, *versicolor*, *virginica*) y se entrena un modelo (Regresión Logística, SVC, Decision Tree) para predecir a qué clase pertenece un nuevo dato.
+* **Clustering (No Supervisado):** No existen etiquetas previas. El modelo agrupa los datos en $k$ clases basándose únicamente en su similitud matemática, sin saber qué significa conceptualmente cada grupo.
+
+### Aplicaciones del Clustering
+* **Segmentación de clientes:** Agrupar usuarios según su comportamiento para alimentar sistemas de recomendación de productos.
+* **Análisis exploratorio (*Data Analysis*):** Descubrir estructuras o agrupaciones ocultas al analizar un nuevo *dataset*.
+* **Reducción de dimensionalidad:** Usar la afinidad o distancia de cada observación respecto a los $k$ clústeres encontrados como nuevas variables (*features*).
+* **Detección de anomalías (*Anomaly Detection*):** Identificar observaciones con muy poca afinidad hacia cualquier grupo como posibles valores atípicos (*outliers*) o comportamientos inusuales.
+* **Algoritmos de búsqueda:** Encontrar elementos o imágenes similares a una referencia dada.
+
+### Principales Algoritmos de Clustering
+1. **K-Means:** Algoritmo de agrupamiento basado en **distancias** (asigna puntos al centroide más cercano, formando grupos generalmente esféricos o convexos).
+2. **DBSCAN:** Algoritmo basado en **densidad** que define los clústeres como regiones continuas de alta densidad de observaciones (ideal para detectar formas complejas o no esféricas, como espirales, y aislar ruido).
+
+---
+
+## 4. Bibliografía y Referencias
+* Géron, A. *Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow* — Capítulo 9: [Unsupervised Learning Techniques](https://oreilly.com).
+
+
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+
+# Machine Learning: Clustering (Agrupamiento) con K-Means
+
+## 1. Introducción: Clasificación vs. Clustering
+El **Clustering (Agrupamiento)** es una de las tareas principales del **Aprendizaje No Supervisado**. Consiste en identificar similitudes entre observaciones para agruparlas automáticamente en conjuntos llamados *clústeres* o grupos, **sin contar con etiquetas previas**.
+
+| Característica | Clasificación (Supervisado) | Clustering (No Supervisado) |
+| :--- | :--- | :--- |
+| **Datos de entrada** | Etiquetados (se conoce la clase real, ej. *Iris setosa*). | Sin etiquetas (solo las características o *features* X). |
+| **Objetivo** | Aprender una frontera de decisión para predecir clases futuras. | Descubrir estructuras ocultas y agrupar instancias similares. |
+| **Evaluación** | Directa (Accuracy, Matriz de Confusión, F1-Score). | Indirecta mediante métricas internas (Inercia, Coeficiente de Silueta). |
+
+> **Nota sobre evaluación con etiquetas reales:** Aunque el algoritmo de clustering no usa las etiquetas durante el entrenamiento, si las conocemos a posteriori (como en el dataset *Iris*), la numeración de los clústeres asignada por el modelo (0, 1, 2) es arbitraria. Es necesario mapear los IDs de los clústeres a las clases reales antes de calcular métricas como la matriz de confusión.
+
+---
+
+## 2. El Algoritmo K-Means
+
+**K-Means** es uno de los algoritmos de agrupamiento más rápidos y utilizados. Su objetivo es dividir un conjunto de datos en k grupos distintos, encontrando el centro (llamado **centroide**) de cada grupo y asignando cada instancia al centroide más cercano.
+
+### Funcionamiento paso a paso
+1. **Inicialización:** Se colocan k centroides de forma aleatoria (eligiendo k instancias distintas del dataset al azar).
+2. **Asignación:** Cada observación del dataset se asigna al centroide más cercano (habitualmente usando la distancia euclidiana).
+3. **Actualización:** Se recalcula la posición de cada centroide obteniendo la **media** de todas las instancias asignadas a ese grupo.
+4. **Convergencia:** Se repiten los pasos 2 y 3 hasta que los centroides dejen de moverse (o el cambio sea menor a una tolerancia definida).
+
+### Fronteras de Decisión (Diagrama de Voronoi)
+Al asignar cada punto del espacio al centroide más cercano, K-Means divide el espacio de características en regiones poligonales conocidas como **Diagrama de Voronoi**. Cada celda representa el área de influencia de un centroide.
+
+### Hard Clustering vs. Soft Clustering
+* **Hard Clustering (`kmeans.predict(X)`):** Asigna cada instancia de forma rígida y exclusiva a un único clúster (el más cercano).
+* **Soft Clustering (`kmeans.transform(X)`):** Mide la distancia euclidiana desde cada instancia hacia **todos** los k centroides. Esto devuelve una matriz de distancias de forma `(n_instancias, k)` que puede usarse como una técnica muy efectiva de **reducción de dimensionalidad** o extracción de características no lineales.
+
+---
+
+## 3. Problemas de Inicialización y Soluciones
+
+### Variabilidad de K-Means
+Debido a que los centroides iniciales se eligen al azar, ejecutar K-Means varias veces con distintas semillas (`random_state`) puede hacer que el algoritmo converja a soluciones subóptimas muy diferentes entre sí.
+
+### Múltiples Inicializaciones (`n_init`)
+Para evitar caer en mínimos locales malos, Scikit-Learn ejecuta el algoritmo completo `n_init` veces (por defecto `n_init=10`) con diferentes semillas aleatorias y conserva automáticamente el modelo que logre el mejor rendimiento.
+
+### K-Means++
+Es un algoritmo de inicialización inteligente (activado por defecto en Scikit-Learn mediante `init="k-means++"`) que selecciona centroides iniciales lo más alejados posible entre sí:
+1. Elige un primer centroide c₁ uniformemente al azar.
+2. Elige un nuevo centroide \(c_i\) seleccionando una instancia \(\mathbf{x}_i\) con probabilidad proporcional al cuadrado de su distancia al centroide más cercano ya elegido:
+   \[P(\mathbf{x}_i) = \frac{D(\mathbf{x}_i)^2}{\sum_{j=1}^{m} D(\mathbf{x}_j)^2}\]
+3. Repite el proceso hasta obtener los k centroides.
+
+Esto reduce drásticamente el riesgo de soluciones subóptimas y permite reducir el valor de `n_init`.
+
+---
+
+## 4. Variantes y Optimizaciones de K-Means
+
+* **K-Means Acelerado (Algoritmo de Elkan):** Evita cálculos de distancia innecesarios aprovechando la desigualdad triangular (AC ≤ AB + BC) y manteniendo límites inferiores y superiores de distancia. Se activa con `algorithm="elkan"` (es el predeterminado para datos densos en Scikit-Learn).
+* **Mini-Batch K-Means (`MiniBatchKMeans`):** En lugar de usar todo el *dataset* en cada iteración, mueve los centroides ligeramente utilizando pequeños subconjuntos aleatorios (*mini-batches*).
+  * **Ventajas:** Es significativamente más rápido y permite entrenar con *datasets* enormes que no caben en la memoria RAM (*out-of-core*).
+  * **Desventajas:** Su inercia suele ser ligeramente peor (más alta) que la del K-Means estándar, especialmente a medida que aumenta el número de clústeres k.
+
+---
+
+## 5. Evaluación y Selección del Número Óptimo de Clústeres (k)
+
+Al no existir etiquetas reales, se utilizan métricas internas para evaluar la calidad del agrupamiento y elegir el valor óptimo de k.
+
+### 1. Inercia (`kmeans.inertia_`) y Método del Codo (*Elbow Method*)
+* **Definición:** La inercia es la suma de las distancias al cuadrado entre cada instancia de entrenamiento y su centroide más cercano. A menor inercia, más compactos son los grupos.
+* **El problema:** No se puede elegir simplemente el k con menor inercia, ya que esta siempre disminuye conforme aumenta k (si k es igual al número de puntos, la inercia es 0).
+* **Método del Codo:** Se grafica la inercia en función de k. La curva suele descender rápido hasta llegar a un punto de inflexión o **"codo"**, a partir del cual añadir más clústeres apenas reduce la inercia. Ese punto representa el k óptimo.
+
+### 2. Puntuación de Silueta (*Silhouette Score*)
+Es una métrica más precisa (aunque computacionalmente más costosa) que calcula el promedio del **coeficiente de silueta** de todas las instancias:
+
+\[\text{Coeficiente de Silueta} = \frac{b - a}{\max(a, b)}\]
+
+* **a:** Distancia media entre la instancia y las demás instancias de su **mismo clúster** (cohesión).
+* **b:** Distancia media entre la instancia y las instancias del **clúster vecino más cercano** (separación).
+
+#### Interpretación del Coeficiente (rango de -1 a +1):
+* **Cercano a +1:** La instancia está bien agrupada dentro de su clúster y lejos de los demás.
+* **Cercano a 0:** La instancia se encuentra muy cerca de la frontera de decisión entre dos clústeres.
+* **Cercano a -1:** La instancia probablemente fue asignada al clúster equivocado.
+
+---
+
+## 6. Limitaciones de K-Means
+A pesar de su velocidad y escalabilidad, K-Means presenta limitaciones importantes:
+1. **Requiere especificar k de antemano** y ejecutar el algoritmo varias veces para evitar soluciones subóptimas.
+2. **Asume grupos esféricos y de tamaño similar:** No funciona bien cuando los clústeres tienen formas alargadas (elipsoidales), densidades muy diferentes o tamaños dispares, ya que tiende a cortar grupos naturales por la mitad.
+3. **Sensibilidad a la escala:** Es fundamental **escalar las características** (por ejemplo, con `StandardScaler`) antes de aplicar K-Means; de lo contrario, los grupos saldrán estirados y distorsionados hacia las variables con mayor rango numérico.
+
+---
+
+## 7. Caso Práctico: Segmentación de Imágenes por Color
+El clustering se utiliza habitualmente para **segmentar imágenes** reduciendo su paleta de colores:
+1. Una imagen RGB de dimensiones `(alto, ancho, 3)` se transforma (*reshape*) en una lista plana de píxeles `(alto * ancho, 3)`, donde cada fila es un vector en el espacio de color `(Rojo, Verde, Azul)`.
+2. Se entrena `KMeans` con un número k de colores deseados (ej. k=6).
+3. Cada píxel de la imagen original se reemplaza por el valor RGB de su centroide asignado (`kmeans.cluster_centers_[kmeans.labels_]`).
+4. Se devuelve la matriz a su forma original `(alto, ancho, 3)`, logrando comprimir y segmentar visualmente los elementos de la imagen según su color dominante.
+
+---
+
+## 8. Ejemplo de Implementación en Python (`scikit-learn`)
+
+```python
+import numpy as np
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+
+# 1. Entrenamiento del modelo
+kmeans = KMeans(n_clusters=5, init="k-means++", n_init=10, random_state=42)
+y_pred = kmeans.fit_predict(X)
+
+# 2. Inspección de resultados
+centroides = kmeans.cluster_centers_  # Coordenadas de los centros
+etiquetas = kmeans.labels_            # Clúster asignado a cada punto
+inercia = kmeans.inertia_             # Suma de distancias cuadradas
+
+# 3. Evaluación con Silhouette Score
+silueta = silhouette_score(X, kmeans.labels_)
+
+# 4. Predicción y Soft Clustering en nuevos datos
+nuevas_clases = kmeans.predict(X_new)
+distancias = kmeans.transform(X_new)
+```
+
+
+
+
+
+
+
+
+<hr>
+
+
+
+
+
+
+
+
+
+
