@@ -2560,7 +2560,8 @@ Las técnicas de **clustering** buscan agrupar datos **sin etiquetar** en difere
 
 ## 4. Bibliografía y Referencias
 * Géron, A. *Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow* — Capítulo 9: [Unsupervised Learning Techniques](https://oreilly.com).
-
+* https://www.naftaliharris.com/blog/visualizing-k-means-clustering/
+* https://www.naftaliharris.com/blog/visualizing-dbscan-clustering/
 
 
 
